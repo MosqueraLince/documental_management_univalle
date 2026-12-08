@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Boxes\Tables;
 
 use App\Filament\Support\Actions\CommonActions;
+use App\Filament\Support\Actions\RelocationActions;
 use App\Filament\Support\Columns\CommonColumns;
 use App\Models\Box;
 use Filament\Tables\Filters\SelectFilter;
@@ -14,11 +15,13 @@ class BoxesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
-                'shelfLevel.shelf',
-                'office',
-                'documentType',
-            ]))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                ->with([
+                    'shelfLevel.shelf',
+                    'office',
+                    'documentType',
+                ])
+                ->withExists('documents'))
             ->defaultSort('code', 'asc')
             ->columns([
                 CommonColumns::textColumn('code', 'CÓDIGO')
@@ -42,6 +45,7 @@ class BoxesTable
                     ->preload(),
             ])
             ->recordActions([
+                RelocationActions::relocateBox(),
                 CommonActions::editRowAction(),
                 CommonActions::deleteRowAction()
                     ->visible(fn (Box $record): bool => auth()->user()?->can('delete', $record) ?? false),

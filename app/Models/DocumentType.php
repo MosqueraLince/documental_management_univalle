@@ -31,8 +31,21 @@ class DocumentType extends Model
         return $this->hasMany(Box::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     public function hasDependencies(): bool
     {
-        return $this->boxes()->exists();
+        $hasBoxes = array_key_exists('boxes_exists', $this->attributes)
+            ? (bool) $this->attributes['boxes_exists']
+            : ($this->relationLoaded('boxes') ? $this->boxes->isNotEmpty() : $this->boxes()->exists());
+
+        $hasDocs = array_key_exists('documents_exists', $this->attributes)
+            ? (bool) $this->attributes['documents_exists']
+            : ($this->relationLoaded('documents') ? $this->documents->isNotEmpty() : $this->documents()->exists());
+
+        return $hasBoxes || $hasDocs;
     }
 }

@@ -35,9 +35,14 @@ class ShelfLevel extends Model
         return $this->hasMany(Box::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     public function hasAssignedItems(): bool
     {
-        return $this->boxes()->exists();
+        return $this->boxes()->exists() || $this->documents()->exists();
     }
 
     public function getFullLabelAttribute(): string

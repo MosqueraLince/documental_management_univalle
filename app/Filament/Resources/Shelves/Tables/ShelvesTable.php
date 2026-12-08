@@ -15,7 +15,13 @@ class ShelvesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['levels.office']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                ->with(['levels.office'])
+                ->withExists([
+                    'levels as occupied_levels_exists' => fn (Builder $q): Builder => $q
+                        ->whereHas('boxes')
+                        ->orWhereHas('documents'),
+                ]))
             ->defaultSort('code', 'asc')
             ->columns([
                 CommonColumns::textColumn('code', 'CÓDIGO')

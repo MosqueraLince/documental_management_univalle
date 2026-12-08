@@ -21,7 +21,7 @@ class HolidayResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Configuración TRD';
 
-    protected static ?string $navigationLabel = 'Festivos (Colombia)';
+    protected static ?string $navigationLabel = 'Días no Hábiles / Festivos';
 
     protected static ?string $modelLabel = 'festivo';
 

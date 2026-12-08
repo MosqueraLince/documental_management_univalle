@@ -6,12 +6,19 @@ use App\Filament\Support\Actions\CommonActions;
 use App\Filament\Support\Columns\CommonColumns;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class OfficesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withExists([
+                'documentTypes',
+                'shelfLevels',
+                'boxes',
+                'documents',
+            ]))
             ->defaultSort('name', 'asc')
             ->columns([
                 CommonColumns::textColumn('code', 'CÓDIGO')

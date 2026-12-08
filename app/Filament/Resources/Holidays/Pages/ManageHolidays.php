@@ -13,18 +13,18 @@ class ManageHolidays extends ManageRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Festivos (Colombia)';
+        return 'Días no Hábiles y Festivos';
     }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Calendario oficial utilizado para el cálculo de 5 días hábiles en salidas de documentos.';
+        return 'Los festivos nacionales de Colombia se calculan automáticamente con Yasumi; aquí puedes consultarlos o agregar días no hábiles institucionales.';
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            CommonActions::createHeaderAction('Registrar Festivo'),
+            CommonActions::createHeaderAction('Nuevo'),
         ];
     }
 }

@@ -33,10 +33,10 @@
 ## Fase 2: Épica 2 — Catalogación, Material Suelto y Reubicaciones
 *Objetivo: Habilitar el inventario real (~350–400 unidades) tanto en caja como suelto, controlando estado físico y traslados.*
 
-- [ ] **T2.1 — Esquema de documentos y traslados:** Migraciones `documents` (`folder_label` nullable, CHECK XOR `box_id` vs `shelf_level_id`, CHECK de coherencia `condition/availability = lost`, FKs compuestas, columna generada `search_vector` e índices) y `relocation_logs` (append-only con CHECK XOR).
-- [ ] **HU-2.1 y HU-2.2 — Catalogar en caja, material suelto y carga rápida:** `DocumentCatalogService` + `DocumentResource` (Full) con `DocumentForm` reactivo en cascada (Oficina -> Tipo -> Caja o Nivel suelto, `folder_label` opcional, estado por defecto `Bueno` y "Crear y crear otro" con Sticky Context) + alta rápida desde `BoxResource` (`DocumentsRelationManager`).
-- [ ] **HU-2.3 — Estado físico y control de extraviados:** Flujo de actualización de `condition` sincronizando `availability = lost`, bloqueando extravío directo si el documento está `on_loan` y restituyendo `in_archive` al salir de `lost` + tests de negocio y Livewire.
-- [ ] **HU-2.4 — Reubicación trazable (documento y caja):** `RelocationService` + acciones modales de reubicación en `DocumentResource` y `BoxResource` (motivo obligatorio, campos de ubicación bloqueados en edición directa) + vista de historial.
+- [x] **T2.1 — Esquema de documentos y traslados:** Migraciones `documents` (`folder_label` nullable, CHECK XOR `box_id` vs `shelf_level_id`, CHECK de coherencia `condition/availability = lost`, FKs compuestas, columna generada `search_vector` e índices) y `relocation_logs` (append-only con CHECK XOR).
+- [x] **HU-2.1 y HU-2.2 — Catalogar en caja, material suelto y carga rápida:** `DocumentCatalogService` + `DocumentResource` (Full) con `DocumentForm` reactivo en cascada (Oficina -> Tipo -> Caja o Nivel suelto, `folder_label` opcional, estado por defecto `Bueno` y "Crear y crear otro" con Sticky Context) + alta rápida desde `BoxResource` (`DocumentsRelationManager`).
+- [x] **HU-2.3 — Estado físico y control de extraviados:** Flujo de actualización de `condition` sincronizando `availability = lost`, bloqueando extravío directo si el documento está `on_loan` y restituyendo `in_archive` al salir de `lost` + tests de negocio y Livewire.
+- [x] **HU-2.4 — Reubicación trazable (documento y caja):** `RelocationService` + acciones modales de reubicación en `DocumentResource` y `BoxResource` (motivo obligatorio, campos de ubicación bloqueados en edición directa) + vista de historial.
 
 **Criterio de salida Fase 2:** Se catalogan documentos en caja y sueltos, y al mover una caja completa todos sus documentos reflejan la nueva coordenada con log inmutable.
 
@@ -45,9 +45,9 @@
 ## Fase 3: Épica 3 — Buscador Robusto y Localización Topográfica
 *Objetivo: Resolver el dolor principal del stakeholder con búsqueda tolerante a errores y consulta inmediata de ubicación.*
 
-- [ ] **HU-3.1 — Búsqueda híbrida PostgreSQL:** Scope de búsqueda en `Document` combinando `search_vector` (`websearch_to_tsquery` en español) y `pg_trgm` (`word_similarity`) con ordenamiento por relevancia + tests con tildes, mayúsculas y typos.
-- [ ] **HU-3.2 — Filtros exactos y de rango combinados:** Filtros `AboveContent` en `DocumentsTable` (fecha exacta o rango Desde/Hasta, oficina, tipo documental, disponibilidad) usando índices B-Tree.
-- [ ] **HU-3.3 — Ruta topográfica y prevención de N+1:** Columna compuesta vía `CommonColumns` (`Estante · Nivel · Sección · Caja/Suelto · Carpeta opcional`), eager loading explícito en `DocumentsTable` y verificación de rendimiento de queries.
+- [x] **HU-3.1 — Búsqueda híbrida PostgreSQL:** Scope de búsqueda en `Document` combinando `search_vector` (`websearch_to_tsquery` en español) y `pg_trgm` (`word_similarity`) con ordenamiento por relevancia + tests con tildes, mayúsculas y typos.
+- [x] **HU-3.2 — Filtros exactos y de rango combinados:** Filtros `AboveContent` en `DocumentsTable` (fecha exacta o rango Desde/Hasta, oficina, tipo documental, disponibilidad) usando índices B-Tree.
+- [x] **HU-3.3 — Ruta topográfica y prevención de N+1:** Columna compuesta vía `CommonColumns` (`Estante · Nivel · Sección · Caja/Suelto · Carpeta opcional`), eager loading explícito en `DocumentsTable` y verificación de rendimiento de queries.
 
 **Criterio de salida Fase 3:** Búsqueda tolerante a errores validada con casos reales en español y tabla principal sin problemas N+1.
 
@@ -56,11 +56,11 @@
 ## Fase 4: Épica 4 — Salidas Físicas, 5 Días Hábiles e Informe
 *Objetivo: Controlar planillas de compromiso, vencimientos automáticos y exportación del informe de salidas.*
 
-- [ ] **T4.1 — Esquema y cálculo hábil:** Migración `document_loans` (índice único parcial `uq_active_loan_per_document` e índices de vencimiento) + `BusinessDayCalculator` con tests de fines de semana, festivos consecutivos y cambio de año.
-- [ ] **HU-4.1 y HU-4.2 — Registro de salida y bloqueo de no disponibles:** `DocumentLoanService` (transacción + `lockForUpdate`), acción contextual "Registrar salida" en `DocumentResource` y `DocumentLoanResource` con cálculo reactivo de `due_date`.
-- [ ] **HU-4.3 — Devolución y entrega de copia autenticada:** Acción modal de cierre de trámite en `DocumentLoanResource` restituyendo disponibilidad a `En bodega`.
-- [ ] **HU-4.4 — Alertas y pestañas de vencimiento:** Tabs en `ListDocumentLoans` (`Todas`, `Activas`, `Próximas a vencer`, `Vencidas`, `Cerradas`) ordenadas por `due_date ASC` + badge rojo de vencidos en menú lateral.
-- [ ] **HU-4.5 — Informe de salidas (PDF / Excel):** Instalar `barryvdh/laravel-dompdf` y `openspout/openspout`, implementar `LoanReportService`, plantilla Blade institucional y acción de exportación filtrable.
+- [x] **T4.1 — Esquema y cálculo hábil:** Migración `document_loans` (índice único parcial `uq_active_loan_per_document` e índices de vencimiento) + `BusinessDayCalculator` con tests de fines de semana, festivos consecutivos y cambio de año.
+- [x] **HU-4.1 y HU-4.2 — Registro de salida y bloqueo de no disponibles:** `DocumentLoanService` (transacción + `lockForUpdate`), acción contextual "Registrar salida" en `DocumentResource` y `DocumentLoanResource` con cálculo reactivo de `due_date`.
+- [x] **HU-4.3 — Devolución y entrega de copia autenticada:** Acción modal de cierre de trámite en `DocumentLoanResource` restituyendo disponibilidad a `En bodega`.
+- [x] **HU-4.4 — Alertas y pestañas de vencimiento:** Tabs en `ListDocumentLoans` (`Todas`, `Activas`, `Próximas a vencer`, `Vencidas`, `Cerradas`) ordenadas por `due_date ASC` + badge rojo de vencidos en menú lateral.
+- [x] **HU-4.5 — Informe de salidas (PDF / Excel):** Instalar `barryvdh/laravel-dompdf` y `openspout/openspout`, implementar `LoanReportService`, plantilla Blade institucional y acción de exportación filtrable.
 
 **Criterio de salida Fase 4:** Doble salida bloqueada en servicio y BD, vencimientos exactos a 5 días hábiles sin cron, y descarga funcional de informe PDF/Excel.
 
@@ -69,6 +69,6 @@
 ## Fase 5: Cierre MVP y Auditoría Final
 *Objetivo: Pulir la experiencia diaria del operario y validar calidad integral antes de entrega.*
 
-- [ ] **T5.1 — Dashboard mínimo:** 2 widgets operativos (KPIs clave + tabla corta de salidas próximas a vencer/vencidas).
-- [ ] **T5.2 — Auditoría Políticas vs. UI:** Verificar en todos los Resources que ninguna acción prohibida por Policy se renderice.
-- [ ] **T5.3 — Checklist Pre-Merge:** Correr suite completa de Pest v4, verificar ausencia de N+1, probar flujo completo con datos realistas (seeder de muestra) y revisar `docs/` si hubo decisiones ajustadas en el camino.
+- [x] **T5.1 — Dashboard mínimo:** 2 widgets operativos (KPIs clave + tabla corta de salidas próximas a vencer/vencidas).
+- [x] **T5.2 — Auditoría Políticas vs. UI:** Verificar en todos los Resources que ninguna acción prohibida por Policy se renderice.
+- [x] **T5.3 — Checklist Pre-Merge:** Correr suite completa de Pest v4, verificar ausencia de N+1, probar flujo completo con datos realistas (seeder de muestra) y revisar `docs/` si hubo decisiones ajustadas en el camino.

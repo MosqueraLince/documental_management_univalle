@@ -18,6 +18,7 @@ class BoxForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Identificación y Homogeneidad TRD (RN-03)')
                     ->description('Cada caja física contiene documentos de una única oficina productora y un solo tipo documental.')

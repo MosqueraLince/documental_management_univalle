@@ -34,10 +34,34 @@ class Office extends Model
         return $this->hasMany(Box::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     public function hasDependencies(): bool
     {
-        return $this->documentTypes()->exists()
-            || $this->shelfLevels()->exists()
-            || $this->boxes()->exists();
+        $checks = [
+            'document_types_exists' => fn (): bool => $this->documentTypes()->exists(),
+            'shelf_levels_exists' => fn (): bool => $this->shelfLevels()->exists(),
+            'boxes_exists' => fn (): bool => $this->boxes()->exists(),
+            'documents_exists' => fn (): bool => $this->documents()->exists(),
+        ];
+
+        foreach ($checks as $attr => $fallback) {
+            if (array_key_exists($attr, $this->attributes)) {
+                if ((bool) $this->attributes[$attr]) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ($fallback()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

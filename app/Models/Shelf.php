@@ -26,6 +26,10 @@ class Shelf extends Model
 
     public function hasAssignedItems(): bool
     {
+        if (array_key_exists('occupied_levels_exists', $this->attributes)) {
+            return (bool) $this->attributes['occupied_levels_exists'];
+        }
+
         return $this->levels->contains(fn (ShelfLevel $level): bool => $level->hasAssignedItems());
     }
 }

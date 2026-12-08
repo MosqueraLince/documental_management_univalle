@@ -14,7 +14,9 @@ class DocumentTypesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('office'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                ->with('office')
+                ->withExists(['boxes', 'documents']))
             ->defaultSort('name', 'asc')
             ->columns([
                 CommonColumns::textColumn('trd_code', 'CÓDIGO TRD')

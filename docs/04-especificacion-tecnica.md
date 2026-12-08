@@ -57,7 +57,7 @@ $$ LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT;
 
 ## **3\. Cálculo de 5 Días Hábiles y Estado Vencido (RN-06 / Épica 4\)**
 
-* **Cálculo determinista sin APIs externas:** BusinessDayCalculator consulta la tabla holidays (precargada con festivos de Colombia vía Seeder y editable desde HolidayResource). Partiendo de loan\_date, suma días calendario ignorando sábados, domingos y fechas presentes en holidays hasta completar 5 días hábiles, almacenando el resultado en due\_date.  
+* **Cálculo determinista sin APIs externas (`azuyalabs/yasumi` + `holidays`):** `BusinessDayCalculator` calcula automáticamente los festivos oficiales de Colombia para cualquier año usando la librería `azuyalabs/yasumi` y los combina con fechas institucionales personalizadas registradas en la tabla `holidays` (editable desde `HolidayResource`). Partiendo de `loan_date`, suma días calendario ignorando sábados, domingos y festivos hasta completar 5 días hábiles, almacenando el resultado en `due_date`.  
 * **Detección de vencimiento en tiempo real (sin depender de Cron):** En lugar de depender de un comando programado diario que cambie un campo en base de datos (y que podría fallar si el servidor estuvo apagado), un préstamo se considera **Vencido** mediante lógica determinista en consulta y en el modelo:  
   * **Activo:** returned\_at IS NULL AND due\_date \>= CURRENT\_DATE  
   * **Próximo a vencer:** returned\_at IS NULL AND due\_date BETWEEN CURRENT\_DATE AND (CURRENT\_DATE \+ INTERVAL '1 day')  

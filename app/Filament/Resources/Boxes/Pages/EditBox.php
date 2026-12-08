@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Boxes\Pages;
 
 use App\Filament\Resources\Boxes\BoxResource;
 use App\Filament\Support\Actions\CommonActions;
+use App\Filament\Support\Actions\RelocationActions;
 use App\Models\Box;
 use App\Services\Archive\BoxCatalogService;
 use Filament\Resources\Pages\EditRecord;
@@ -27,6 +28,9 @@ class EditBox extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            RelocationActions::relocateBox(
+                fn () => $this->refreshFormData(['shelf_level_id']),
+            ),
             CommonActions::deleteRowAction()
                 ->visible(fn (): bool => auth()->user()?->can('delete', $this->getRecord()) ?? false),
         ];

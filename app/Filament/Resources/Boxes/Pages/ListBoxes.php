@@ -24,7 +24,7 @@ class ListBoxes extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CommonActions::createHeaderAction('Registrar Caja'),
+            CommonActions::createHeaderAction('Nueva'),
         ];
     }
 }

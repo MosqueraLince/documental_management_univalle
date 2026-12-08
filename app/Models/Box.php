@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['shelf_level_id', 'office_id', 'document_type_id', 'code', 'label', 'notes'])]
 class Box extends Model
@@ -24,9 +25,27 @@ class Box extends Model
         return $this->belongsTo(DocumentType::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function relocationLogs(): HasMany
+    {
+        return $this->hasMany(RelocationLog::class)->orderByDesc('moved_at');
+    }
+
     public function hasDocuments(): bool
     {
-        return false;
+        if (array_key_exists('documents_exists', $this->attributes)) {
+            return (bool) $this->attributes['documents_exists'];
+        }
+
+        if ($this->relationLoaded('documents')) {
+            return $this->documents->isNotEmpty();
+        }
+
+        return $this->documents()->exists();
     }
 
     public function getTopographicLocationAttribute(): string

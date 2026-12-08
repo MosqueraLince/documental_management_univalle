@@ -129,6 +129,12 @@ Para evitar fatiga visual en jornadas continuas de catalogación y consulta, el 
 * **KPIs, cifras y tipografía:**
   * Tarjetas KPI del Dashboard (`T5.1`) en `gray` por defecto; solo *Trámites Vencidos* cambia a `danger` cuando es `> 0` (en `0` permanece en `gray`).
   * Códigos (`DOC-2026-0001`, `SAL-2026-0001`), fechas (`DD/MM/YYYY`) y rutas topográficas usan `font-mono tabular-nums` para lectura alineada.
+* **Ancho de panel, menú y densidad tipográfica:**
+  * El panel usa `Width::Full` (`maxContentWidth(Width::Full)`) y menú lateral colapsable en escritorio (`sidebarCollapsibleOnDesktop()`) para aprovechar pantallas de escritorio sin truncar columnas de tablas.
+  * Tipografía base de `14px` en escritorio (`>= 1024px`) para evitar encabezados y campos sobredimensionados.
+  * Los formularios con múltiples `Section` usan `->columns(1)` en el `Schema` raíz para apilar las secciones en ancho completo (nunca dos `Section` apretadas lado a lado).
+* **UX Writing en botones de cabecera:**
+  * Evitar redundancia con el título de la página: usar etiquetas cortas (`Nuevo` / `Nueva` en catálogos e inventario; `Nueva salida` y `Exportar informe` en Salidas).
 * **Estados vacíos y modales:**
   * Sin cajas verdes grandes ni bordes punteados pesados (`bg-gray-50/70 dark:bg-white/[0.02]`). En tablas simples con botón de crear en el header, no duplicar el CTA dentro del empty state.
   * Modales centrados verticalmente en escritorio; sin anidar múltiples `Section` con sombras dentro de un modal rápido (usar `Grid` o divisores sutiles).

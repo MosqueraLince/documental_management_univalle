@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Boxes;
 use App\Filament\Resources\Boxes\Pages\CreateBox;
 use App\Filament\Resources\Boxes\Pages\EditBox;
 use App\Filament\Resources\Boxes\Pages\ListBoxes;
+use App\Filament\Resources\Boxes\RelationManagers\DocumentsRelationManager;
+use App\Filament\Resources\Boxes\RelationManagers\RelocationLogsRelationManager;
 use App\Filament\Resources\Boxes\Schemas\BoxForm;
 use App\Filament\Resources\Boxes\Tables\BoxesTable;
 use App\Models\Box;
@@ -39,6 +41,14 @@ class BoxResource extends Resource
     public static function table(Table $table): Table
     {
         return BoxesTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            DocumentsRelationManager::class,
+            RelocationLogsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
