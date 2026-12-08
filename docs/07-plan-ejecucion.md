@@ -20,11 +20,11 @@
 ## Fase 1: Épica 1 — Estructura Física y Catálogo Normativo (TRD)
 *Objetivo: Construir las bases del cuarto de archivo y blindar las reglas de pertenencia RN-01, RN-02 y RN-03.*
 
-- [ ] **HU-1.1 — Oficinas productoras:** Migración `offices`, Modelo, Policy (bloqueo de borrado con dependencias), `OfficeResource` (Simple) y tests Pest.
-- [ ] **HU-1.2 — Tipos documentales (TRD):** Migración `document_types` (con `UK(office_id, trd_code)` y `UK(id, office_id)`), Modelo, Policy, `DocumentTypeResource` (Simple) y tests Pest.
-- [ ] **HU-1.3 y HU-1.4 — Estanterías, niveles y pertenencia por oficina:** Migraciones `shelves` y `shelf_levels`, Modelos, `ShelfResource` (Full) y validación de bloqueo al cambiar oficina de un nivel ocupado.
-- [ ] **T1.5 — Servicio de Pertenencia:** Implementar `BelongingValidationService` con tests unitarios exhaustivos cubriendo RN-01, RN-02, RN-03 y RN-04.
-- [ ] **HU-1.5 — Cajas físicas homogéneas:** Migración `boxes` (con FK compuesta a `document_types`), Modelo, `BoxResource` (Full) integrado con `BelongingValidationService` y tests Pest.
+- [x] **HU-1.1 — Oficinas productoras:** Migración `offices`, Modelo, Policy (bloqueo de borrado con dependencias), `OfficeResource` (Simple) y tests Pest.
+- [x] **HU-1.2 — Tipos documentales (TRD):** Migración `document_types` (con `UK(office_id, trd_code)` y `UK(id, office_id)`), Modelo, Policy, `DocumentTypeResource` (Simple) y tests Pest.
+- [x] **HU-1.3 y HU-1.4 — Estanterías, niveles y pertenencia por oficina:** Migraciones `shelves` y `shelf_levels`, Modelos, `ShelfResource` (Full) y validación de bloqueo al cambiar oficina de un nivel ocupado.
+- [x] **T1.5 — Servicio de Pertenencia:** Implementar `BelongingValidationService` con tests unitarios exhaustivos cubriendo RN-01, RN-02, RN-03 y RN-04.
+- [x] **HU-1.5 — Cajas físicas homogéneas:** Migración `boxes` (con FK compuesta a `document_types`), Modelo, `BoxResource` (Full) integrado con `BelongingValidationService` y tests Pest.
 
 **Criterio de salida Fase 1:** Imposible registrar una caja fuera de la oficina de su sección o eliminar catálogos con hijos; 100% de tests en verde.
 
