@@ -32,6 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Archivo Histórico Universitario')
             ->login()
             ->profile()
+            ->spa(hasPrefetching: true)
             ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(

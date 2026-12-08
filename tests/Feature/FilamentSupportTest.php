@@ -41,5 +41,6 @@ it('registers the three navigation groups and 90/8/2 color palette on the admin 
         'Estructura Física',
         'Configuración TRD',
     ])
-        ->and($panel->getColors())->toHaveKeys(['primary', 'gray', 'success', 'danger', 'warning', 'info']);
+        ->and($panel->getColors())->toHaveKeys(['primary', 'gray', 'success', 'danger', 'warning', 'info'])
+        ->and($panel->hasSpaMode())->toBeTrue();
 });
