@@ -29,7 +29,7 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('shelf_levels')
                 ->restrictOnDelete();
-            $table->string('folder_label', 80)->nullable();
+            $table->unsignedSmallInteger('folder_number')->nullable();
             $table->string('title', 255);
             $table->date('document_date');
             $table->string('condition', 30)->default('good');
@@ -38,8 +38,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign(['document_type_id', 'office_id'], 'fk_documents_type_office')
-                ->references(['id', 'office_id'])
-                ->on('document_types')
+                ->references(['document_type_id', 'office_id'])
+                ->on('document_type_office')
                 ->restrictOnDelete();
 
             $table->foreign(['box_id', 'document_type_id', 'office_id'], 'fk_documents_box_homogeneity')
@@ -62,6 +62,11 @@ return new class extends Migration
             ALTER TABLE documents
             ADD CONSTRAINT chk_document_lost_consistency CHECK (
                 (condition = 'lost') = (availability = 'lost')
+            );
+
+            ALTER TABLE documents
+            ADD CONSTRAINT chk_document_folder_number CHECK (
+                folder_number IS NULL OR folder_number >= 1
             );
 
             ALTER TABLE documents

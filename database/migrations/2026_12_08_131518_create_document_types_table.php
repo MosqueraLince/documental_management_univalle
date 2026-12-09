@@ -13,18 +13,24 @@ return new class extends Migration
     {
         Schema::create('document_types', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('office_id')
-                ->constrained('offices')
-                ->restrictOnDelete();
-            $table->string('trd_code', 40);
-            $table->string('name', 150);
+            $table->string('trd_code', 40)->unique();
+            $table->string('name', 150)->unique();
             $table->unsignedSmallInteger('retention_years')->nullable();
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+        });
 
-            $table->unique(['office_id', 'trd_code']);
-            $table->unique(['id', 'office_id']);
+        Schema::create('document_type_office', function (Blueprint $table) {
+            $table->foreignId('document_type_id')
+                ->constrained('document_types')
+                ->restrictOnDelete();
+            $table->foreignId('office_id')
+                ->constrained('offices')
+                ->restrictOnDelete();
+            $table->timestamps();
+
+            $table->primary(['document_type_id', 'office_id']);
         });
     }
 
@@ -33,6 +39,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('document_type_office');
         Schema::dropIfExists('document_types');
     }
 };

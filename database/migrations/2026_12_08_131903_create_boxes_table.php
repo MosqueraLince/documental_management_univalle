@@ -28,8 +28,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign(['document_type_id', 'office_id'], 'fk_boxes_type_office')
-                ->references(['id', 'office_id'])
-                ->on('document_types')
+                ->references(['document_type_id', 'office_id'])
+                ->on('document_type_office')
                 ->restrictOnDelete();
 
             $table->unique(['id', 'document_type_id', 'office_id'], 'uq_boxes_homogeneity');
