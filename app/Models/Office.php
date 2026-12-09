@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['code', 'name', 'description', 'is_active'])]
@@ -19,9 +20,9 @@ class Office extends Model
         ];
     }
 
-    public function documentTypes(): HasMany
+    public function documentTypes(): BelongsToMany
     {
-        return $this->hasMany(DocumentType::class);
+        return $this->belongsToMany(DocumentType::class, 'document_type_office')->withTimestamps();
     }
 
     public function shelfLevels(): HasMany

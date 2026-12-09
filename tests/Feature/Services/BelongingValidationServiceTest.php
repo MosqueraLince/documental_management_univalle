@@ -9,10 +9,11 @@ use Illuminate\Validation\ValidationException;
 it('allows compatible office, document type, and shelf level (RN-01 and RN-02)', function () {
     $office = Office::query()->create(['code' => 'OF-CONT', 'name' => 'Contabilidad']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-01',
         'name' => 'Egresos',
     ]);
+    $docType->offices()->attach($office->id);
+
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level = $shelf->levels()->create([
         'code' => 'N1',
@@ -33,10 +34,11 @@ it('allows compatible office, document type, and shelf level (RN-01 and RN-02)',
 it('allows loose placement on a shared/unassigned shelf level (office_id null)', function () {
     $office = Office::query()->create(['code' => 'OF-TH', 'name' => 'Talento Humano']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-02',
         'name' => 'Nómina',
     ]);
+    $docType->offices()->attach($office->id);
+
     $shelf = Shelf::query()->create(['code' => 'E2', 'name' => 'Estantería 2', 'total_levels' => 5]);
     $mixedLevel = $shelf->levels()->create([
         'code' => 'N3',
@@ -51,14 +53,14 @@ it('allows loose placement on a shared/unassigned shelf level (office_id null)',
         ->not->toThrow(ValidationException::class);
 });
 
-it('rejects document type belonging to another office (RN-01)', function () {
+it('rejects document type not authorized for the office (RN-01)', function () {
     $officeA = Office::query()->create(['code' => 'OF-A', 'name' => 'Oficina A']);
     $officeB = Office::query()->create(['code' => 'OF-B', 'name' => 'Oficina B']);
     $docTypeA = DocumentType::query()->create([
-        'office_id' => $officeA->id,
         'trd_code' => 'TRD-A1',
         'name' => 'Contratos A',
     ]);
+    $docTypeA->offices()->attach($officeA->id);
 
     $service = app(BelongingValidationService::class);
 
@@ -86,10 +88,11 @@ it('rejects assigning a record to a shelf level owned by another office (RN-02)'
 it('enforces XOR placement between box_id and shelf_level_id (RN-04)', function () {
     $office = Office::query()->create(['code' => 'OF-1', 'name' => 'Oficina 1']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-1',
         'name' => 'Actas',
     ]);
+    $docType->offices()->attach($office->id);
+
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level = $shelf->levels()->create([
         'code' => 'N1',

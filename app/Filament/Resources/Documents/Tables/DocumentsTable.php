@@ -68,8 +68,9 @@ class DocumentsTable
                         return "En poder de: {$record->activeLoan->requester_name} ({$record->activeLoan->requester_office}) · Límite: {$record->activeLoan->due_date->format('d/m/Y')}";
                     }),
             ])
-            ->filtersLayout(FiltersLayout::AboveContent)
+            ->filtersLayout(FiltersLayout::BeforeContent)
             ->filtersFormColumns(6)
+            ->deferFilters()
             ->filters([
                 Filter::make('document_date')
                     ->label('Fecha del documento')

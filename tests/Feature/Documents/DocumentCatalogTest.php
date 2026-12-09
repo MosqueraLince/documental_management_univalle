@@ -22,15 +22,16 @@ function setupArchiveFixture(): array
 {
     $office = Office::query()->create(['code' => 'OF-CONT', 'name' => 'Contabilidad']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-CONT-01',
         'name' => 'Contratos',
     ]);
+    $docType->offices()->attach($office->id);
+
     $otherDocType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-CONT-02',
         'name' => 'Egresos',
     ]);
+    $otherDocType->offices()->attach($office->id);
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level = $shelf->levels()->create([
         'code' => 'N1',
@@ -56,7 +57,7 @@ it('catalogs a document inside a homogeneous box and renders it in ListDocuments
     $this->actingAs($operator)
         ->get('/admin/documents')
         ->assertOk()
-        ->assertSee('Inventario Documental');
+        ->assertSee('Documentos');
 
     Livewire::actingAs($operator)
         ->test(CreateDocument::class)
@@ -68,7 +69,7 @@ it('catalogs a document inside a homogeneous box and renders it in ListDocuments
             'condition' => DocumentConditionEnum::GOOD->value,
             'storage_mode' => 'box',
             'box_id' => $box->id,
-            'folder_label' => 'Carpeta 2',
+            'folder_number' => 2,
         ])
         ->call('create')
         ->assertHasNoFormErrors();
@@ -79,7 +80,7 @@ it('catalogs a document inside a homogeneous box and renders it in ListDocuments
         ->and($document->code)->toStartWith('DOC-')
         ->and($document->box_id)->toBe($box->id)
         ->and($document->shelf_level_id)->toBeNull()
-        ->and($document->folder_label)->toBe('Carpeta 2')
+        ->and($document->folder_number)->toBe(2)
         ->and($document->condition)->toBe(DocumentConditionEnum::GOOD)
         ->and($document->availability)->toBe(DocumentAvailabilityEnum::IN_ARCHIVE)
         ->and($document->topographic_location)->toContain('E1 · N1 · Sección Contabilidad · Caja C-01 · Carpeta 2');
@@ -145,7 +146,7 @@ it('preserves sticky context when using createAnother for rapid cataloging', fun
             'condition' => DocumentConditionEnum::DAMAGED->value,
             'storage_mode' => 'box',
             'box_id' => $box->id,
-            'folder_label' => 'Carpeta 1',
+            'folder_number' => 1,
         ])
         ->call('createAnother')
         ->assertHasNoFormErrors()
@@ -156,7 +157,7 @@ it('preserves sticky context when using createAnother for rapid cataloging', fun
             'box_id' => $box->id,
             'title' => null,
             'document_date' => null,
-            'folder_label' => null,
+            'folder_number' => null,
             'condition' => DocumentConditionEnum::GOOD,
         ]);
 
@@ -175,7 +176,7 @@ it('allows quick document creation directly from Box DocumentsRelationManager', 
         ->callTableAction(CreateAction::class, data: [
             'title' => 'Contrato rápido desde caja',
             'document_date' => '2026-05-05',
-            'folder_label' => 'Carpeta 3',
+            'folder_number' => 3,
             'condition' => DocumentConditionEnum::GOOD->value,
         ])
         ->assertHasNoTableActionErrors();

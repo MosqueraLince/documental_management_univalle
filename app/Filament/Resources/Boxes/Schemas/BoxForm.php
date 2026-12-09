@@ -58,7 +58,7 @@ class BoxForm
                                 }
 
                                 return DocumentType::query()
-                                    ->where('office_id', $officeId)
+                                    ->whereHas('offices', fn ($query) => $query->whereKey($officeId))
                                     ->where('is_active', true)
                                     ->orderBy('name')
                                     ->get()

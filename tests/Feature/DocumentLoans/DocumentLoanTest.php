@@ -27,9 +27,10 @@ function createLoanableDocument(DocumentConditionEnum $condition = DocumentCondi
         ['name' => 'Contabilidad'],
     );
     $docType = DocumentType::query()->firstOrCreate(
-        ['office_id' => $office->id, 'trd_code' => 'TRD-01'],
+        ['trd_code' => 'TRD-01'],
         ['name' => 'Contratos'],
     );
+    $docType->offices()->syncWithoutDetaching([$office->id]);
     $shelf = Shelf::query()->firstOrCreate(
         ['code' => 'E1'],
         ['name' => 'Estantería 1', 'total_levels' => 5],
@@ -180,7 +181,7 @@ it('detects overdue loans in real time, populates tabs, and sets navigation badg
     $this->actingAs($operator)
         ->get('/admin/document-loans')
         ->assertOk()
-        ->assertSee('Salidas Físicas y Copias Autenticadas');
+        ->assertSee('Salidas');
 
     Livewire::actingAs($operator)
         ->test(ListDocumentLoans::class)

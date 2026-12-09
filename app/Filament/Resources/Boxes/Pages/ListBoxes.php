@@ -13,7 +13,7 @@ class ListBoxes extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Cajas Físicas';
+        return 'Cajas';
     }
 
     public function getSubheading(): string|Htmlable|null

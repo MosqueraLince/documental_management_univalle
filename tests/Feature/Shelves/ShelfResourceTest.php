@@ -15,7 +15,7 @@ it('renders shelves list and creates a shelf with levels assigned to offices', f
     $this->actingAs($operator)
         ->get('/admin/shelves')
         ->assertOk()
-        ->assertSee('Estanterías y Niveles');
+        ->assertSee('Estanterías');
 
     Livewire::actingAs($operator)
         ->test(CreateShelf::class)

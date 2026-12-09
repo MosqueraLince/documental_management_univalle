@@ -21,7 +21,7 @@ class DocumentTypeResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Configuración TRD';
 
-    protected static ?string $navigationLabel = 'Tipos Documentales (TRD)';
+    protected static ?string $navigationLabel = 'Tipos Documentales';
 
     protected static ?string $modelLabel = 'tipo documental';
 

@@ -19,7 +19,7 @@ it('renders the offices management page and lists offices', function () {
     $this->actingAs($operator)
         ->get('/admin/offices')
         ->assertOk()
-        ->assertSee('Oficinas Productoras');
+        ->assertSee('Oficinas');
 
     Livewire::actingAs($operator)
         ->test(ManageOffices::class)

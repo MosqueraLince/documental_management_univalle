@@ -13,7 +13,7 @@ class ManageOffices extends ManageRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Oficinas Productoras';
+        return 'Oficinas';
     }
 
     public function getSubheading(): string|Htmlable|null

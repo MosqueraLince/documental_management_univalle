@@ -15,14 +15,18 @@ class DocumentTypesTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
-                ->with('office')
+                ->with('offices')
                 ->withExists(['boxes', 'documents']))
             ->defaultSort('name', 'asc')
             ->columns([
                 CommonColumns::textColumn('trd_code', 'CÓDIGO TRD')
                     ->extraAttributes(['class' => 'font-mono tabular-nums']),
                 CommonColumns::textColumn('name', 'TIPO DOCUMENTAL'),
-                CommonColumns::textColumn('office.name', 'OFICINA PRODUCTORA'),
+                TextColumn::make('offices.name')
+                    ->label('OFICINAS AUTORIZADAS')
+                    ->badge()
+                    ->color('gray')
+                    ->wrap(),
                 TextColumn::make('retention_years')
                     ->label('RETENCIÓN (AÑOS)')
                     ->alignEnd()
@@ -37,9 +41,9 @@ class DocumentTypesTable
                     ->sortable(),
             ])
             ->filters([
-                SelectFilter::make('office_id')
+                SelectFilter::make('offices')
                     ->label('Oficina productora')
-                    ->relationship('office', 'name')
+                    ->relationship('offices', 'name')
                     ->searchable()
                     ->preload(),
             ])
@@ -48,7 +52,7 @@ class DocumentTypesTable
                 CommonActions::deleteRowAction()
                     ->visible(fn ($record): bool => auth()->user()?->can('delete', $record) ?? false),
             ])
-            ->emptyStateHeading('No hay tipos documentales TRD registrados')
-            ->emptyStateDescription('Configura las series y tipos documentales vinculados a cada oficina productora según la TRD.');
+            ->emptyStateHeading('No hay tipos documentales registrados')
+            ->emptyStateDescription('Configura el catálogo único de series y tipos documentales y asígnales sus oficinas autorizadas según la TRD.');
     }
 }

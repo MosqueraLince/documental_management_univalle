@@ -13,12 +13,12 @@ class ListDocuments extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Inventario Documental';
+        return 'Documentos';
     }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Búsqueda rápida, localización topográfica y control de disponibilidad en depósito.';
+        return 'Buscador, localización topográfica y control de disponibilidad en depósito.';
     }
 
     protected function getHeaderActions(): array

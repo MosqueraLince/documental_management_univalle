@@ -31,7 +31,17 @@ class BoxResource extends Resource
 
     protected static ?string $pluralModelLabel = 'cajas';
 
+    protected static ?string $recordTitleAttribute = 'code';
+
     protected static ?int $navigationSort = 3;
+
+    /**
+     * @return array<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['code', 'label'];
+    }
 
     public static function form(Schema $schema): Schema
     {

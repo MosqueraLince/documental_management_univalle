@@ -34,7 +34,7 @@ it('renders the holidays management page and lists records', function () {
     $this->actingAs($operator)
         ->get('/admin/holidays')
         ->assertOk()
-        ->assertSee('Días no Hábiles y Festivos');
+        ->assertSee('Días no Hábiles');
 
     Livewire::actingAs($operator)
         ->test(ManageHolidays::class)

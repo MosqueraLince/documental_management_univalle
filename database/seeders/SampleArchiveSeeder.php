@@ -17,7 +17,7 @@ use Illuminate\Database\Seeder;
 class SampleArchiveSeeder extends Seeder
 {
     /**
-     * Seed realistic archive data (~400 documents across 5 shelves and 5 offices) for performance and demo verification.
+     * Seed realistic archive data (~400 documents across 5 shelves, 5 offices, and 5 unique TRD types).
      */
     public function run(): void
     {
@@ -40,24 +40,29 @@ class SampleArchiveSeeder extends Seeder
             fn (array $data): Office => Office::query()->firstOrCreate(['code' => $data['code']], $data)
         );
 
-        $seriesNames = [
-            'Contratos de Prestación de Servicios',
-            'Comprobantes de Egreso e Ingreso',
-            'Hojas de Vida y Seguridad Social',
-            'Nóminas de Pago Mensual',
-            'Contenidos Programáticos',
+        $seriesCatalog = [
+            ['trd_code' => 'TRD-01', 'name' => 'Contratos de Prestación de Servicios', 'office_codes' => ['OF-TH', 'OF-JUR', 'OF-PLAN']],
+            ['trd_code' => 'TRD-02', 'name' => 'Comprobantes de Egreso e Ingreso', 'office_codes' => ['OF-CONT', 'OF-PLAN']],
+            ['trd_code' => 'TRD-03', 'name' => 'Hojas de Vida y Seguridad Social', 'office_codes' => ['OF-TH', 'OF-CONT']],
+            ['trd_code' => 'TRD-04', 'name' => 'Nóminas de Pago Mensual', 'office_codes' => ['OF-TH', 'OF-CONT', 'OF-JUR']],
+            ['trd_code' => 'TRD-05', 'name' => 'Contenidos Programáticos', 'office_codes' => ['OF-ACAD', 'OF-PLAN']],
         ];
 
+        $officesByCode = $offices->keyBy('code');
         $docTypes = collect();
-        foreach ($offices as $index => $office) {
-            foreach ([0, 1] as $offset) {
-                $series = $seriesNames[($index + $offset) % count($seriesNames)];
-                $trdCode = sprintf('TRD-%02d-%02d', $index + 1, $offset + 1);
-                $docTypes->push(DocumentType::query()->firstOrCreate(
-                    ['office_id' => $office->id, 'trd_code' => $trdCode],
-                    ['name' => $series, 'retention_years' => 15],
-                ));
-            }
+
+        foreach ($seriesCatalog as $item) {
+            $docType = DocumentType::query()->firstOrCreate(
+                ['trd_code' => $item['trd_code']],
+                ['name' => $item['name'], 'retention_years' => 15],
+            );
+
+            $officeIds = collect($item['office_codes'])
+                ->map(fn (string $code): int => $officesByCode[$code]->id)
+                ->all();
+
+            $docType->offices()->syncWithoutDetaching($officeIds);
+            $docTypes->push($docType->load('offices'));
         }
 
         $levels = collect();
@@ -83,14 +88,14 @@ class SampleArchiveSeeder extends Seeder
         $boxes = collect();
         $boxIndex = 1;
         foreach ($docTypes as $docType) {
-            $compatibleLevel = $levels->firstWhere('office_id', $docType->office_id);
-            foreach ([1, 2] as $copy) {
+            foreach ($docType->offices as $office) {
+                $compatibleLevel = $levels->firstWhere('office_id', $office->id);
                 $code = sprintf('C-%02d', $boxIndex++);
                 $boxes->push(Box::query()->firstOrCreate(
                     ['code' => $code],
                     [
-                        'label' => "{$docType->name} ({$copy})",
-                        'office_id' => $docType->office_id,
+                        'label' => "{$docType->name} — {$office->code}",
+                        'office_id' => $office->id,
                         'document_type_id' => $docType->id,
                         'shelf_level_id' => $compatibleLevel->id,
                     ],
@@ -113,14 +118,13 @@ class SampleArchiveSeeder extends Seeder
                 'storage_mode' => $isLoose ? 'loose' : 'box',
                 'box_id' => $isLoose ? null : $box->id,
                 'shelf_level_id' => $isLoose ? $box->shelf_level_id : null,
-                'folder_label' => $isLoose ? null : 'Carpeta '.(($i % 4) + 1),
+                'folder_number' => $isLoose ? null : (($i % 4) + 1),
                 'title' => "{$box->documentType->name} — {$person} #{$i}",
                 'document_date' => now()->subDays($i % 365)->toDateString(),
                 'condition' => ($i % 25 === 0) ? DocumentConditionEnum::DAMAGED->value : DocumentConditionEnum::GOOD->value,
             ]);
         }
 
-        // Seed sample loans across statuses if none exist
         if (DocumentLoan::query()->count() === 0) {
             $docs = Document::query()->where('availability', DocumentAvailabilityEnum::IN_ARCHIVE)->limit(8)->get();
             foreach ($docs as $idx => $doc) {

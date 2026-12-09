@@ -20,14 +20,14 @@ class BelongingValidationService
         int $officeId,
         string $field = 'document_type_id',
     ): DocumentType {
-        $documentType = DocumentType::query()->with('office')->findOrFail($documentTypeId);
+        $documentType = DocumentType::query()->findOrFail($documentTypeId);
 
-        if ($documentType->office_id !== $officeId) {
+        if (! $documentType->offices()->whereKey($officeId)->exists()) {
             $targetOffice = Office::query()->find($officeId);
             $targetName = $targetOffice?->name ?? 'seleccionada';
 
             throw ValidationException::withMessages([
-                $field => "El tipo documental '{$documentType->name}' pertenece a la oficina {$documentType->office->name}, no a {$targetName}.",
+                $field => "El tipo documental '{$documentType->name}' no está autorizado para la oficina {$targetName} según la TRD.",
             ]);
         }
 

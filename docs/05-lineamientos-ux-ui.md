@@ -30,9 +30,11 @@ El menú lateral se agrupa por **frecuencia de uso operativo** (máximo 3 grupos
   * *Título:* Inventario Documental  
   * *Subtítulo:* Búsqueda rápida, localización topográfica y control de disponibilidad en depósito.  
   * *Acción primaria:* CommonActions::createHeaderAction('Registrar Documento', 'heroicon-m-plus')  
-* **Barra de búsqueda y filtros:**  
-  * Campo de búsqueda principal amplio con placeholder explícito: *"Buscar por nombre, asunto, código o palabra clave..."* (conectado a búsqueda híbrida tsvector \+ pg\_trgm).  
-  * Filtros visibles en barra superior (FiltersLayout::AboveContent) para evitar clics extra al filtrar:  
+* **Barra de búsqueda global (`Ctrl+K` / `⌘K`) y filtros:**  
+  * Buscador global en la barra superior del panel para consultar documentos (con búsqueda híbrida `tsvector` + `pg_trgm`), cajas, salidas, estanterías y oficinas desde cualquier pantalla.  
+  * En **Documentos**, la barra de búsqueda principal queda arriba y los filtros debajo (`FiltersLayout::BeforeContent` + `deferFilters()`), mostrando juntos los botones **Aplicar filtros** y **Restablecer** para limpiar criterios en un clic.  
+  * Nombres unificados entre menú lateral, breadcrumb y título de página: `Documentos`, `Salidas`, `Cajas`, `Estanterías`, `Oficinas`, `Tipos Documentales`, `Días no Hábiles`.  
+  * Carpetas dentro de cajas controladas mediante número entero positivo (`folder_number`, formateado como `Carpeta 1`, `Carpeta 2`) en lugar de texto libre.  
     1. **Fecha del documento (exacta o rango Desde / Hasta):** Permite ingresar solo *Desde* / fecha exacta o acotar por rango (mes/año) sin cambiar de filtro.  
     2. **Oficina productora** (select con búsqueda).  
     3. **Tipo documental** (select con búsqueda).  

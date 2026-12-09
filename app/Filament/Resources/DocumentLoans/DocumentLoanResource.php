@@ -22,13 +22,23 @@ class DocumentLoanResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Operación Diaria';
 
-    protected static ?string $navigationLabel = 'Salidas y Copias';
+    protected static ?string $navigationLabel = 'Salidas';
 
-    protected static ?string $modelLabel = 'salida física';
+    protected static ?string $modelLabel = 'salida';
 
-    protected static ?string $pluralModelLabel = 'salidas físicas';
+    protected static ?string $pluralModelLabel = 'salidas';
+
+    protected static ?string $recordTitleAttribute = 'loan_code';
 
     protected static ?int $navigationSort = 2;
+
+    /**
+     * @return array<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['loan_code', 'requester_name', 'requester_office', 'commitment_form_ref'];
+    }
 
     public static function getNavigationBadge(): ?string
     {

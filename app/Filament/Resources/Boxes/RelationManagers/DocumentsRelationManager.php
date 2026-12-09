@@ -38,10 +38,14 @@ class DocumentsRelationManager extends RelationManager
                     ->required()
                     ->native(false)
                     ->displayFormat('d/m/Y'),
-                TextInput::make('folder_label')
-                    ->label('Carpeta / Legajo (opcional)')
-                    ->maxLength(80)
-                    ->placeholder('Ej. Carpeta 1'),
+                TextInput::make('folder_number')
+                    ->label('N° de carpeta (opcional)')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(999)
+                    ->prefix('Carpeta')
+                    ->placeholder('Ej. 1'),
                 Select::make('condition')
                     ->label('Estado físico')
                     ->options(DocumentConditionEnum::class)
@@ -66,9 +70,10 @@ class DocumentsRelationManager extends RelationManager
                     ->searchable(['title', 'code'])
                     ->wrap(),
                 CommonColumns::dateColumn('document_date', 'FECHA'),
-                TextColumn::make('folder_label')
+                TextColumn::make('folder_number')
                     ->label('CARPETA')
-                    ->placeholder('—'),
+                    ->formatStateUsing(fn (?int $state): string => $state !== null ? "Carpeta {$state}" : '—')
+                    ->extraAttributes(['class' => 'font-mono tabular-nums']),
                 CommonColumns::badgeColumn('condition', 'ESTADO FÍSICO'),
                 CommonColumns::badgeColumn('availability', 'DISPONIBILIDAD'),
             ])

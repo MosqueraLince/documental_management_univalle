@@ -13,7 +13,7 @@ class ManageDocumentTypes extends ManageRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Tipos Documentales (TRD)';
+        return 'Tipos Documentales';
     }
 
     public function getSubheading(): string|Htmlable|null

@@ -52,7 +52,7 @@ class DocumentCatalogService
                 'document_type_id' => $documentTypeId,
                 'box_id' => $boxId,
                 'shelf_level_id' => $shelfLevelId,
-                'folder_label' => filled($data['folder_label'] ?? null) ? trim((string) $data['folder_label']) : null,
+                'folder_number' => filled($data['folder_number'] ?? null) ? (int) $data['folder_number'] : null,
                 'title' => trim((string) $data['title']),
                 'document_date' => $data['document_date'],
                 'condition' => $condition,
@@ -102,9 +102,9 @@ class DocumentCatalogService
             $document->update([
                 'office_id' => $officeId,
                 'document_type_id' => $documentTypeId,
-                'folder_label' => array_key_exists('folder_label', $data)
-                    ? (filled($data['folder_label']) ? trim((string) $data['folder_label']) : null)
-                    : $document->folder_label,
+                'folder_number' => array_key_exists('folder_number', $data)
+                    ? (filled($data['folder_number']) ? (int) $data['folder_number'] : null)
+                    : $document->folder_number,
                 'title' => array_key_exists('title', $data) ? trim((string) $data['title']) : $document->title,
                 'document_date' => $data['document_date'] ?? $document->document_date,
                 'condition' => $newCondition,

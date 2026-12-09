@@ -2,6 +2,7 @@
 
 use App\Enums\DocumentAvailabilityEnum;
 use App\Enums\DocumentConditionEnum;
+use App\Filament\Resources\Documents\DocumentResource;
 use App\Filament\Resources\Documents\Pages\ListDocuments;
 use App\Models\Box;
 use App\Models\Document;
@@ -17,10 +18,10 @@ it('finds documents with accent-insensitive, stemmed, and typo-tolerant PostgreS
     $operator = User::factory()->create();
     $office = Office::query()->create(['code' => 'OF-TH', 'name' => 'Talento Humano']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-TH-01',
         'name' => 'Hojas de Vida',
     ]);
+    $docType->offices()->attach($office->id);
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level = $shelf->levels()->create([
         'code' => 'N1',
@@ -76,12 +77,15 @@ it('finds documents with accent-insensitive, stemmed, and typo-tolerant PostgreS
         ->assertCanSeeTableRecords([$docGonzalez])
         ->assertCanNotSeeTableRecords([$docNomina]);
 
-    // Code search
+    // Code search & Global Search (Ctrl+K)
     Livewire::actingAs($operator)
         ->test(ListDocuments::class)
         ->searchTable($docContrato->code)
         ->assertCanSeeTableRecords([$docContrato])
         ->assertCanNotSeeTableRecords([$docNomina]);
+
+    expect(DocumentResource::getGlobalSearchResults('gonzales')->pluck('title')->all())
+        ->toContain('Hoja de Vida — Carlos González');
 });
 
 it('filters documents by date range, office, document type, and availability', function () {
@@ -90,15 +94,16 @@ it('filters documents by date range, office, document type, and availability', f
     $officeB = Office::query()->create(['code' => 'OF-B', 'name' => 'Oficina B']);
 
     $typeA = DocumentType::query()->create([
-        'office_id' => $officeA->id,
         'trd_code' => 'TRD-A1',
         'name' => 'Egresos',
     ]);
+    $typeA->offices()->attach($officeA->id);
+
     $typeB = DocumentType::query()->create([
-        'office_id' => $officeB->id,
         'trd_code' => 'TRD-B1',
         'name' => 'Actas',
     ]);
+    $typeB->offices()->attach($officeB->id);
 
     $shelf = Shelf::query()->create(['code' => 'E2', 'name' => 'Estantería 2', 'total_levels' => 5]);
     $levelA = $shelf->levels()->create([
@@ -158,10 +163,10 @@ it('avoids N+1 queries when rendering documents table with topographic routes', 
     $operator = User::factory()->create();
     $office = Office::query()->create(['code' => 'OF-1', 'name' => 'Contabilidad']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-1',
         'name' => 'Contratos',
     ]);
+    $docType->offices()->attach($office->id);
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level = $shelf->levels()->create([
         'code' => 'N1',

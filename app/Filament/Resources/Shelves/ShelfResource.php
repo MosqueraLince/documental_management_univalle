@@ -23,13 +23,23 @@ class ShelfResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Estructura Física';
 
-    protected static ?string $navigationLabel = 'Estanterías y Niveles';
+    protected static ?string $navigationLabel = 'Estanterías';
 
     protected static ?string $modelLabel = 'estantería';
 
     protected static ?string $pluralModelLabel = 'estanterías';
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static ?int $navigationSort = 4;
+
+    /**
+     * @return array<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['code', 'name'];
+    }
 
     public static function form(Schema $schema): Schema
     {

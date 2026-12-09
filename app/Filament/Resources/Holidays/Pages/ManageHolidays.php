@@ -13,7 +13,7 @@ class ManageHolidays extends ManageRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Días no Hábiles y Festivos';
+        return 'Días no Hábiles';
     }
 
     public function getSubheading(): string|Htmlable|null

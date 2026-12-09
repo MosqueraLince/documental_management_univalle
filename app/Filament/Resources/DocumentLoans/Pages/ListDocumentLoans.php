@@ -23,12 +23,12 @@ class ListDocumentLoans extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Salidas Físicas y Copias Autenticadas';
+        return 'Salidas';
     }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Control de planillas de compromiso, vencimientos a 5 días hábiles e informes de salida.';
+        return 'Planillas de compromiso, vencimientos a 5 días hábiles, copias autenticadas e informes.';
     }
 
     protected function getHeaderActions(): array

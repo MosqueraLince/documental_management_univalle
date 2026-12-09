@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'document_type_id',
     'box_id',
     'shelf_level_id',
-    'folder_label',
+    'folder_number',
     'title',
     'document_date',
     'condition',
@@ -33,6 +33,7 @@ class Document extends Model
     {
         return [
             'document_date' => 'date',
+            'folder_number' => 'integer',
             'condition' => DocumentConditionEnum::class,
             'availability' => DocumentAvailabilityEnum::class,
         ];
@@ -98,8 +99,8 @@ class Document extends Model
             $parts[] = 'Material suelto';
         }
 
-        if (filled($this->folder_label)) {
-            $parts[] = $this->folder_label;
+        if ($this->folder_number !== null) {
+            $parts[] = "Carpeta {$this->folder_number}";
         }
 
         return implode(' · ', $parts);

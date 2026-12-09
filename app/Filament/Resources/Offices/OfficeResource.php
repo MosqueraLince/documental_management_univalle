@@ -21,13 +21,23 @@ class OfficeResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Configuración TRD';
 
-    protected static ?string $navigationLabel = 'Oficinas Productoras';
+    protected static ?string $navigationLabel = 'Oficinas';
 
     protected static ?string $modelLabel = 'oficina';
 
     protected static ?string $pluralModelLabel = 'oficinas';
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static ?int $navigationSort = 5;
+
+    /**
+     * @return array<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['code', 'name'];
+    }
 
     public static function form(Schema $schema): Schema
     {

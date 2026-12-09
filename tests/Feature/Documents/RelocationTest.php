@@ -19,10 +19,10 @@ it('relocates an individual document with mandatory reason and creates an immuta
     $operator = User::factory()->create();
     $office = Office::query()->create(['code' => 'OF-CONT', 'name' => 'Contabilidad']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-01',
         'name' => 'Contratos',
     ]);
+    $docType->offices()->attach($office->id);
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level1 = $shelf->levels()->create([
         'code' => 'N1',
@@ -74,14 +74,14 @@ it('relocates an individual document with mandatory reason and creates an immuta
         ->callTableAction('relocate', $document, data: [
             'storage_mode' => 'box',
             'to_box_id' => $box2->id,
-            'folder_label' => 'Carpeta Nueva',
+            'folder_number' => 5,
             'reason' => 'Reorganización por capacidad en estante 1',
         ])
         ->assertHasNoTableActionErrors();
 
     $freshDoc = $document->fresh(['box.shelfLevel.shelf']);
     expect($freshDoc->box_id)->toBe($box2->id)
-        ->and($freshDoc->folder_label)->toBe('Carpeta Nueva')
+        ->and($freshDoc->folder_number)->toBe(5)
         ->and($freshDoc->topographic_location)->toContain('E1 · N2 · Sección Contabilidad 2 · Caja C-02');
 
     $log = RelocationLog::query()->where('document_id', $document->id)->first();
@@ -107,10 +107,10 @@ it('relocates an entire box and all contained documents automatically inherit th
     $office = Office::query()->create(['code' => 'OF-TH', 'name' => 'Talento Humano']);
     $otherOffice = Office::query()->create(['code' => 'OF-OTRA', 'name' => 'Otra']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-TH-01',
         'name' => 'Hojas de Vida',
     ]);
+    $docType->offices()->attach($office->id);
     $shelf = Shelf::query()->create(['code' => 'E2', 'name' => 'Estantería 2', 'total_levels' => 5]);
     $level1 = $shelf->levels()->create([
         'code' => 'N1',

@@ -10,10 +10,12 @@ use App\Filament\Resources\Documents\Schemas\DocumentForm;
 use App\Filament\Resources\Documents\Tables\DocumentsTable;
 use App\Models\Document;
 use BackedEnum;
+use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Collection;
 use UnitEnum;
 
 class DocumentResource extends Resource
@@ -24,13 +26,36 @@ class DocumentResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Operación Diaria';
 
-    protected static ?string $navigationLabel = 'Documentos (Buscador)';
+    protected static ?string $navigationLabel = 'Documentos';
 
     protected static ?string $modelLabel = 'documento';
 
     protected static ?string $pluralModelLabel = 'documentos';
 
+    protected static ?string $recordTitleAttribute = 'title';
+
     protected static ?int $navigationSort = 1;
+
+    /**
+     * @return Collection<int, GlobalSearchResult>
+     */
+    public static function getGlobalSearchResults(string $search): Collection
+    {
+        return Document::query()
+            ->with(['office', 'documentType', 'box.shelfLevel.shelf', 'shelfLevel.shelf'])
+            ->searchByQuery($search)
+            ->limit(10)
+            ->get()
+            ->map(fn (Document $record): GlobalSearchResult => new GlobalSearchResult(
+                title: $record->title,
+                url: static::getUrl('edit', ['record' => $record]),
+                details: [
+                    'Código' => $record->code,
+                    'Ubicación' => $record->topographic_location,
+                    'Estado' => $record->availability->getLabel(),
+                ],
+            ));
+    }
 
     public static function form(Schema $schema): Schema
     {

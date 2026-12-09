@@ -4,10 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['office_id', 'trd_code', 'name', 'retention_years', 'description', 'is_active'])]
+#[Fillable(['trd_code', 'name', 'retention_years', 'description', 'is_active'])]
 class DocumentType extends Model
 {
     /**
@@ -21,9 +21,9 @@ class DocumentType extends Model
         ];
     }
 
-    public function office(): BelongsTo
+    public function offices(): BelongsToMany
     {
-        return $this->belongsTo(Office::class);
+        return $this->belongsToMany(Office::class, 'document_type_office')->withTimestamps();
     }
 
     public function boxes(): HasMany

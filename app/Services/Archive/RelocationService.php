@@ -61,9 +61,9 @@ class RelocationService
             $document->update([
                 'box_id' => $toBoxId,
                 'shelf_level_id' => $toShelfLevelId,
-                'folder_label' => array_key_exists('folder_label', $data)
-                    ? (filled($data['folder_label']) ? trim((string) $data['folder_label']) : null)
-                    : $document->folder_label,
+                'folder_number' => array_key_exists('folder_number', $data)
+                    ? (filled($data['folder_number']) ? (int) $data['folder_number'] : null)
+                    : $document->folder_number,
             ]);
 
             return RelocationLog::query()->create([

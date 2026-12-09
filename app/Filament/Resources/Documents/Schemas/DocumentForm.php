@@ -52,7 +52,7 @@ class DocumentForm
                                 }
 
                                 return DocumentType::query()
-                                    ->where('office_id', $officeId)
+                                    ->whereHas('offices', fn ($query) => $query->whereKey($officeId))
                                     ->where('is_active', true)
                                     ->orderBy('name')
                                     ->get()
@@ -113,10 +113,14 @@ class DocumentForm
                             ->disabledOn('edit')
                             ->dehydrated(fn (string $operation): bool => $operation === 'create')
                             ->required(),
-                        TextInput::make('folder_label')
-                            ->label('Carpeta / Legajo (opcional)')
-                            ->maxLength(80)
-                            ->placeholder('Ej. Carpeta 2 / Legajo A'),
+                        TextInput::make('folder_number')
+                            ->label('N° de carpeta (opcional)')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(999)
+                            ->prefix('Carpeta')
+                            ->placeholder('Ej. 1'),
                         Select::make('box_id')
                             ->label('Caja física')
                             ->visible(fn (Get $get): bool => ($get('storage_mode') ?? 'box') === 'box')

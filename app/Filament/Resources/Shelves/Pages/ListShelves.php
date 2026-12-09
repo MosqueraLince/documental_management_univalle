@@ -13,7 +13,7 @@ class ListShelves extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Estanterías y Niveles';
+        return 'Estanterías';
     }
 
     public function getSubheading(): string|Htmlable|null

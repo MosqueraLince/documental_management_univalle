@@ -77,10 +77,14 @@ class RelocationActions
                         ->all())
                     ->searchable()
                     ->required(fn (Get $get): bool => $get('storage_mode') === 'loose'),
-                TextInput::make('folder_label')
-                    ->label('Carpeta / Legajo (opcional)')
-                    ->default($record->folder_label)
-                    ->maxLength(80),
+                TextInput::make('folder_number')
+                    ->label('N° de carpeta (opcional)')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(999)
+                    ->prefix('Carpeta')
+                    ->default($record->folder_number),
                 Textarea::make('reason')
                     ->label('Motivo del traslado')
                     ->required()

@@ -20,10 +20,10 @@ it('renders boxes list and creates a homogeneous box via Filament', function () 
     $operator = User::factory()->create();
     $office = Office::query()->create(['code' => 'OF-CONT', 'name' => 'Contabilidad']);
     $docType = DocumentType::query()->create([
-        'office_id' => $office->id,
         'trd_code' => 'TRD-01',
         'name' => 'Egresos',
     ]);
+    $docType->offices()->attach($office->id);
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $level = $shelf->levels()->create([
         'code' => 'N1',
@@ -35,7 +35,7 @@ it('renders boxes list and creates a homogeneous box via Filament', function () 
     $this->actingAs($operator)
         ->get('/admin/boxes')
         ->assertOk()
-        ->assertSee('Cajas Físicas');
+        ->assertSee('Cajas');
 
     Livewire::actingAs($operator)
         ->test(CreateBox::class)
@@ -65,15 +65,16 @@ it('rejects creating a box on a shelf level or document type from another office
     $officeB = Office::query()->create(['code' => 'OF-B', 'name' => 'Oficina B']);
 
     $docTypeA = DocumentType::query()->create([
-        'office_id' => $officeA->id,
         'trd_code' => 'TRD-A',
         'name' => 'Contratos A',
     ]);
+    $docTypeA->offices()->attach($officeA->id);
+
     $docTypeB = DocumentType::query()->create([
-        'office_id' => $officeB->id,
         'trd_code' => 'TRD-B',
         'name' => 'Contratos B',
     ]);
+    $docTypeB->offices()->attach($officeB->id);
 
     $shelf = Shelf::query()->create(['code' => 'E1', 'name' => 'Estantería 1', 'total_levels' => 5]);
     $levelB = $shelf->levels()->create([
@@ -107,10 +108,10 @@ it('blocks changing office or deleting a shelf level that contains boxes and pro
     $officeA = Office::query()->create(['code' => 'OF-A', 'name' => 'Oficina A']);
     $officeB = Office::query()->create(['code' => 'OF-B', 'name' => 'Oficina B']);
     $docTypeA = DocumentType::query()->create([
-        'office_id' => $officeA->id,
         'trd_code' => 'TRD-A',
         'name' => 'Nómina',
     ]);
+    $docTypeA->offices()->attach($officeA->id);
     $shelf = Shelf::query()->create(['code' => 'E3', 'name' => 'Estantería 3', 'total_levels' => 1]);
     $level = $shelf->levels()->create([
         'code' => 'N1',
