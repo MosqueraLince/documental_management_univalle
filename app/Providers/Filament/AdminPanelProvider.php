@@ -38,7 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(
                 'panels::styles.after',
-                fn (): string => '<style>@media (min-width: 1024px) { html { font-size: 14px; } }</style>',
+                fn (): string => '<style>@media (min-width: 1024px) { html { font-size: 14px; } } .fi-ta-header-ctn { display: flex; flex-direction: column; } .fi-ta-header-toolbar { order: 1; } .fi-ta-filters-above-content-ctn { order: 2; border-top: 1px solid rgba(148, 163, 184, 0.2); }</style>',
             )
             ->colors([
                 'primary' => Color::hex('#1E3A5F'),
