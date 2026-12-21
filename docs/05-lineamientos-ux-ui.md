@@ -18,7 +18,7 @@ El menú lateral se agrupa por **frecuencia de uso operativo** (máximo 3 grupos
 | :---- | :---- | :---- | :---- |
 | **Operación Diaria** *(abierto por defecto)* | 1\. **Documentos (Buscador)**  2\. **Salidas y Copias** | Diaria | En *Salidas y Copias*: badge rojo (danger) con el conteo de trámites **Vencidos** (solo visible si es mayor a 0). |
 | **Estructura Física** | 3\. **Cajas**  4\. **Estanterías y Niveles** | Ocasional | Ninguno. |
-| **Configuración TRD** *(colapsado por defecto)* | 5\. **Oficinas Productoras**  6\. **Tipos Documentales (TRD)** | Configuración inicial | Ninguno. |
+| **Configuración TRD** | 5\. **Oficinas Productoras**  6\. **Tipos Documentales (TRD)** | Configuración inicial | Ninguno. |
 
 *Página de aterrizaje tras login:* **Documentos (Buscador)** o un **Dashboard mínimo** con únicamente 2 widgets: tarjetas de resumen rápido (*Total documentos*, *Salidas activas*, *Trámites vencidos*) y un acceso directo a las salidas próximas a vencer/vencidas.
 

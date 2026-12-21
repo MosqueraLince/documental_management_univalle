@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Widgets\ArchiveStatsOverview;
 use App\Filament\Widgets\UrgentLoansTableWidget;
@@ -14,6 +15,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -29,17 +31,26 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName('Archivo Histórico · Univalle Buenaventura')
-            ->brandLogo(fn () => view('filament.brand-logo'))
-            ->brandLogoHeight('auto')
+            ->brandName('Archivo Histórico · Universidad del valle - Buenaventura')
+            ->brandLogo(asset('images/brand/archivo-historico-light.svg'))
+            ->darkModeBrandLogo(asset('images/brand/archivo-historico-dark.svg'))
+            ->brandLogoHeight('2rem')
             ->favicon(asset('images/favicon.svg'))
-            ->login()
+            ->login(Login::class)
             ->profile(isSimple: false)
             ->spa(hasPrefetching: true)
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
             ->breadcrumbs(false)
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_LOGO_AFTER,
+                fn () => view('filament.brand.navbar-title'),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_LOGO_AFTER,
+                fn () => view('filament.brand.navbar-title'),
+            )
             ->renderHook(
                 'panels::styles.after',
                 fn (): string => '<style>'
@@ -77,11 +88,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 NavigationGroup::make('Operación Diaria')
-                    ->collapsed(false),
+                    ->collapsible(false),
                 NavigationGroup::make('Estructura Física')
-                    ->collapsed(false),
-                NavigationGroup::make('Configuración TRD')
-                    ->collapsed(true),
+                    ->collapsible(false),
+                NavigationGroup::make('Configuración')
+                    ->collapsible(false),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
