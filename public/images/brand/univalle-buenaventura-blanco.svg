@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 368" fill="none" role="img" aria-label="Universidad del Valle — Seccional Buenaventura">
+  <!-- Marco cuadrado institucional en negativo blanco -->
+  <rect x="2" y="2" width="236" height="240" stroke="#FFFFFF" stroke-width="4" fill="none"/>
+
+  <!-- Letra U blanca -->
+  <path d="M 8 8 H 156 V 80 H 81 L 114 152 C 102 158 89 161 76 161 C 36 161 8 130 8 85 Z" fill="#FFFFFF"/>
+
+  <!-- Recorte de separación en el tono burdeos de portada y triángulo V blanco -->
+  <polygon points="75,78 235,78 159,238" fill="#6B121A"/>
+  <polygon points="84,84 230,84 159,233" fill="#FFFFFF"/>
+
+  <!-- Texto Universidad del Valle -->
+  <text x="120" y="286" text-anchor="middle" fill="#FFFFFF" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.5">Universidad</text>
+  <text x="120" y="325" text-anchor="middle" fill="#FFFFFF" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.5">del Valle</text>
+
+  <!-- Línea institucional -->
+  <rect x="2" y="335" width="236" height="5" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- Texto Seccional Buenaventura -->
+  <text x="120" y="359" text-anchor="middle" fill="#FFFFFF" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.2">Seccional Buenaventura</text>
+</svg>
