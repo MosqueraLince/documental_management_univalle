@@ -11,6 +11,7 @@ use App\Models\Box;
 use App\Models\Document;
 use App\Models\DocumentLoan;
 use App\Models\DocumentType;
+use App\Models\Folder;
 use App\Models\Office;
 use App\Models\Shelf;
 use App\Models\User;
@@ -47,14 +48,19 @@ function createLoanableDocument(DocumentConditionEnum $condition = DocumentCondi
             'shelf_level_id' => $level->id,
         ],
     );
+    $folder = Folder::query()->firstOrCreate(
+        ['box_id' => $box->id, 'folder_number' => 1],
+    );
 
     return app(DocumentCatalogService::class)->create([
         'office_id' => $office->id,
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box->id,
+        'folder_id' => $folder->id,
         'title' => 'Contrato de Prueba '.uniqid(),
-        'document_date' => '2026-04-01',
+        'start_date' => '2026-04-01',
+        'end_date' => '2026-04-01',
         'condition' => $condition->value,
     ]);
 }

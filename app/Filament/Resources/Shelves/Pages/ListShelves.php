@@ -24,7 +24,7 @@ class ListShelves extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CommonActions::createHeaderAction('Nueva'),
+            CommonActions::createHeaderAction('Nueva estantería'),
         ];
     }
 }

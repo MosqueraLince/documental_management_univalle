@@ -8,6 +8,7 @@ use App\Models\Box;
 use App\Models\Document;
 use App\Models\DocumentLoan;
 use App\Models\DocumentType;
+use App\Models\Folder;
 use App\Models\Office;
 use App\Models\Shelf;
 use App\Models\User;
@@ -25,7 +26,7 @@ class SampleArchiveSeeder extends Seeder
             HolidaySeeder::class,
         ]);
 
-        $operator = User::query()->where('email', 'operario@archivo.univalle.edu.co')->firstOrFail();
+        $operator = User::query()->firstOrFail();
 
         $officesData = [
             ['code' => 'OF-TH', 'name' => 'Talento Humano'],
@@ -105,6 +106,19 @@ class SampleArchiveSeeder extends Seeder
             }
         }
 
+        $foldersByBox = [];
+        foreach ($boxes as $box) {
+            $foldersByBox[$box->id] = collect(range(1, 4))->map(
+                fn (int $num): Folder => Folder::query()->updateOrCreate(
+                    ['box_id' => $box->id, 'folder_number' => $num],
+                    [
+                        'start_date' => $num === 1 ? now()->subYear()->startOfYear()->toDateString() : null,
+                        'end_date' => $num === 1 ? now()->subYear()->endOfYear()->toDateString() : null,
+                    ],
+                )
+            );
+        }
+
         $names = ['María González', 'Carlos Rodríguez', 'Ana Martínez', 'José Hernández', 'Laura Sánchez', 'Pedro Ramírez'];
 
         for ($i = 1; $i <= 400; $i++) {
@@ -112,6 +126,9 @@ class SampleArchiveSeeder extends Seeder
             $isLoose = ($i % 8 === 0);
             $person = $names[$i % count($names)];
             $docCode = sprintf('DOC-DEMO-%04d', $i);
+            $folder = $isLoose ? null : $foldersByBox[$box->id][$i % 4];
+            $startDate = now()->subDays(($i % 365) + 30);
+            $endDate = $startDate->copy()->addDays(($i % 4) * 15);
 
             Document::query()->updateOrCreate(
                 ['code' => $docCode],
@@ -119,10 +136,11 @@ class SampleArchiveSeeder extends Seeder
                     'office_id' => $box->office_id,
                     'document_type_id' => $box->document_type_id,
                     'box_id' => $isLoose ? null : $box->id,
+                    'folder_id' => $folder?->id,
                     'shelf_level_id' => $isLoose ? $box->shelf_level_id : null,
-                    'folder_number' => $isLoose ? null : (($i % 4) + 1),
                     'title' => "{$box->documentType->name} — {$person} #{$i}",
-                    'document_date' => now()->subDays($i % 365)->toDateString(),
+                    'start_date' => $startDate->toDateString(),
+                    'end_date' => $endDate->toDateString(),
                     'condition' => ($i % 25 === 0) ? DocumentConditionEnum::DAMAGED : DocumentConditionEnum::GOOD,
                     'availability' => DocumentAvailabilityEnum::IN_ARCHIVE,
                 ],

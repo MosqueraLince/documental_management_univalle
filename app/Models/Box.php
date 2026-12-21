@@ -25,6 +25,11 @@ class Box extends Model
         return $this->belongsTo(DocumentType::class);
     }
 
+    public function folders(): HasMany
+    {
+        return $this->hasMany(Folder::class)->orderBy('folder_number');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
@@ -46,6 +51,34 @@ class Box extends Model
         }
 
         return $this->documents()->exists();
+    }
+
+    public function hasFolders(): bool
+    {
+        if (array_key_exists('folders_exists', $this->attributes)) {
+            return (bool) $this->attributes['folders_exists'];
+        }
+
+        if ($this->relationLoaded('folders')) {
+            return $this->folders->isNotEmpty();
+        }
+
+        return $this->folders()->exists();
+    }
+
+    public function nextAvailableFolderNumber(): ?int
+    {
+        $usedNumbers = $this->relationLoaded('folders')
+            ? $this->folders->pluck('folder_number')->all()
+            : $this->folders()->pluck('folder_number')->all();
+
+        for ($number = 1; $number <= Folder::MAX_FOLDERS_PER_BOX; $number++) {
+            if (! in_array($number, $usedNumbers, true)) {
+                return $number;
+            }
+        }
+
+        return null;
     }
 
     public function getTopographicLocationAttribute(): string

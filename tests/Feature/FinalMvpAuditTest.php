@@ -41,7 +41,6 @@ it('renders the minimal dashboard with operational widgets and all admin routes'
         '/admin/shelves',
         '/admin/offices',
         '/admin/document-types',
-        '/admin/holidays',
     ] as $route) {
         $this->actingAs($operator)->get($route)->assertOk();
     }

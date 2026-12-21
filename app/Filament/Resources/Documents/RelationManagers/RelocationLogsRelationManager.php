@@ -13,7 +13,7 @@ class RelocationLogsRelationManager extends RelationManager
 {
     protected static string $relationship = 'relocationLogs';
 
-    protected static ?string $title = 'Historial de Reubicaciones (Inmutable)';
+    protected static ?string $title = 'Historial de reubicaciones';
 
     public function table(Table $table): Table
     {
@@ -22,7 +22,9 @@ class RelocationLogsRelationManager extends RelationManager
                 'fromShelfLevel.shelf',
                 'toShelfLevel.shelf',
                 'fromBox',
+                'fromFolder',
                 'toBox',
+                'toFolder',
                 'movedBy',
             ]))
             ->defaultSort('moved_at', 'desc')
@@ -37,7 +39,13 @@ class RelocationLogsRelationManager extends RelationManager
                     ->state(function (RelocationLog $record): string {
                         $base = "{$record->fromShelfLevel?->shelf?->code} · {$record->fromShelfLevel?->code}";
 
-                        return $record->fromBox ? "{$base} · Caja {$record->fromBox->code}" : "{$base} · Suelto";
+                        if ($record->fromBox) {
+                            $folder = $record->fromFolder ? " · Carpeta {$record->fromFolder->folder_number}" : '';
+
+                            return "{$base} · Caja {$record->fromBox->code}{$folder}";
+                        }
+
+                        return "{$base} · Material suelto";
                     })
                     ->extraAttributes(['class' => 'font-mono tabular-nums']),
                 TextColumn::make('to_location')
@@ -45,7 +53,13 @@ class RelocationLogsRelationManager extends RelationManager
                     ->state(function (RelocationLog $record): string {
                         $base = "{$record->toShelfLevel?->shelf?->code} · {$record->toShelfLevel?->code}";
 
-                        return $record->toBox ? "{$base} · Caja {$record->toBox->code}" : "{$base} · Suelto";
+                        if ($record->toBox) {
+                            $folder = $record->toFolder ? " · Carpeta {$record->toFolder->folder_number}" : '';
+
+                            return "{$base} · Caja {$record->toBox->code}{$folder}";
+                        }
+
+                        return "{$base} · Material suelto";
                     })
                     ->extraAttributes(['class' => 'font-mono tabular-nums']),
                 CommonColumns::textColumn('reason', 'MOTIVO')

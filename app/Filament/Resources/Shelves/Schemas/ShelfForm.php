@@ -45,7 +45,7 @@ class ShelfForm
                             ->columnSpanFull(),
                     ]),
                 Section::make('Niveles (Entrepaños) y Pertenencia por Oficina')
-                    ->description('Asigna una oficina propietaria a cada nivel o sección para cumplir la regla de pertenencia física (RN-02).')
+                    ->description('Asigna una oficina propietaria a cada nivel o sección para mantener la pertenencia física.')
                     ->schema([
                         Repeater::make('levels')
                             ->label('Niveles configurados')

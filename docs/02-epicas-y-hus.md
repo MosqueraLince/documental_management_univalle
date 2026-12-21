@@ -41,24 +41,36 @@
 * **Dado** que creo una caja, **cuando** selecciono su código, el nivel/sección de ubicación y el tipo documental que contendrá, **entonces** el sistema verifica que la oficina del tipo documental coincida con la oficina permitida en esa sección y guarda la caja.  
 * **Dado** que intento ubicar una caja de un tipo documental de la Oficina A en una sección asignada a la Oficina B, **cuando** intento guardar, **entonces** el sistema rechaza el registro por regla de pertenencia.
 
+#### **HU-1.6 — Gestionar carpetas dentro de una caja (máximo 10) con rango de fechas híbrido**
+
+**Como** operario del archivo, **quiero** agregar hasta 10 carpetas dentro de cada caja (numeradas del 1 al 10) con un rango de fechas opcional **para** reflejar la organización física real de las cajas sin crear carpetas vacías por adelantado.
+
+* **Dado** que consulto una caja existente (o catalogando un documento uso la creación rápida de carpeta), **cuando** registro una carpeta con número entre `1` y `10` y opcionalmente fecha de inicio y fecha de finalización (`fecha_fin >= fecha_inicio`), **entonces** la carpeta queda asociada a la caja y disponible para alojar documentos.
+* **Dado** que una carpeta se crea sin fechas manuales y contiene documentos, **cuando** visualizo la carpeta o el listado de carpetas de la caja, **entonces** el sistema calcula y muestra automáticamente su rango cronológico (`MIN(start_date)` a `MAX(end_date)` de sus documentos).
+* **Dado** que posteriormente defino un rango de fechas manual en una carpeta que tenía rango calculado, **cuando** guardo la carpeta, **entonces** el rango manual prevalece sobre el cálculo automático (y si lo limpio, vuelve al cálculo automático).
+* **Dado** que una caja ya tiene `10` carpetas registradas o ya existe el número `N`, **cuando** intento agregar otra carpeta o repetir el número `N`, **entonces** el sistema bloquea la acción indicando el límite de 10 carpetas únicas por caja.
+* **Dado** que una carpeta contiene documentos asociados, **cuando** intento eliminarla, **entonces** el sistema bloquea la eliminación para preservar la integridad del inventario (RNF-02).
+
 ### ***Épica 2: Catalogación, Ubicación y Control de Estado Documental***
 
 ***Objetivo:** Permitir el inventario inicial desde cero (\~350–400 unidades) soportando tanto documentos en caja como material suelto, controlando su estado de conservación y dejando rastro ante reubicaciones excepcionales. (Cubre RF-03, RF-04, RF-05).*
 
-#### **HU-2.1 — Catalogar un documento físico dentro de una caja**
+#### **HU-2.1 — Catalogar un documento físico dentro de una caja y carpeta**
 
-**Como** operario del archivo, **quiero** registrar un documento físico asociándolo a una caja existente **para** conocer su ubicación exacta sin salir del esquema normativo.
+**Como** operario del archivo, **quiero** registrar un documento físico con sus fechas extremas (inicio y fin) asociándolo a una caja y a una carpeta (`1` a `10`) **para** conocer su periodo real y su ubicación exacta sin salir del esquema normativo.
 
-* **Dado** que registro un documento indicando nombre/asunto, fecha exacta, tipo documental, oficina, estado físico (por defecto `Bueno`), caja y carpeta/legajo opcional, **cuando** el tipo documental del documento coincide con el de la caja seleccionada, **entonces** el documento queda registrado heredando la ubicación física de la caja.  
-* **Dado** que selecciono una caja cuyo tipo documental no coincide con el del documento que estoy registrando, **cuando** intento guardar, **entonces** el sistema bloquea el guardado para mantener la homogeneidad de la caja.  
-* **Dado** que estoy catalogando múltiples documentos seguidos de la misma caja, **cuando** uso **"Crear y crear otro"** (o el alta directa desde la vista de la caja), **entonces** el sistema conserva preseleccionados oficina, tipo documental, modo y caja, limpiando únicamente título, fecha, carpeta y observaciones para reducir fricción en la carga masiva.
+* **Dado** que registro un documento indicando nombre/asunto, fecha de inicio, fecha de finalización (`fecha_fin >= fecha_inicio`), tipo documental, oficina, estado físico (por defecto `Bueno`), caja y carpeta (`1` a `10`), **cuando** la caja coincide con la oficina y tipo documental y la carpeta pertenece a esa caja, **entonces** el documento queda registrado heredando la ubicación física de la caja y la carpeta.  
+* **Dado** que ingreso una fecha de finalización anterior a la fecha de inicio, **cuando** intento guardar, **entonces** el sistema rechaza el registro con un mensaje claro de validación.  
+* **Dado** que las fechas del documento quedan fuera del rango declarado en la carpeta seleccionada, **cuando** selecciono la carpeta o guardo el documento, **entonces** el sistema muestra una **advertencia clara y concisa** indicando el desfase, sin bloquear el guardado.  
+* **Dado** que selecciono una caja que aún no tiene la carpeta que necesito (y tiene menos de 10 carpetas), **cuando** uso la creación en caliente desde el selector de carpeta, **entonces** puedo crear la carpeta en un modal rápido sin abandonar el formulario del documento.  
+* **Dado** que estoy catalogando múltiples documentos seguidos de la misma caja y carpeta, **cuando** uso **"Crear y crear otro"** (o el alta directa desde la vista de la caja), **entonces** el sistema conserva preseleccionados oficina, tipo documental, modo, caja y carpeta, limpiando únicamente título, fechas y observaciones para reducir fricción en la carga masiva.
 
 #### **HU-2.2 — Catalogar material suelto sin caja**
 
-**Como** operario del archivo, **quiero** registrar un documento físico directamente en un nivel/sección de estantería sin asignarle caja **para** inventariar material suelto o empastado de forma fiel a la realidad del cuarto.
+**Como** operario del archivo, **quiero** registrar un documento físico con sus fechas extremas directamente en un nivel/sección de estantería sin asignarle caja **para** inventariar material suelto o empastado de forma fiel a la realidad del cuarto.
 
-* **Dado** que marco o dejo vacía la opción de caja al registrar un documento, **cuando** selecciono directamente la estantería y el nivel/sección (y opcionalmente una etiqueta de carpeta/legajo), **entonces** el sistema valida la regla de pertenencia entre la oficina del documento y la sección, y guarda el registro como material suelto.  
-* **Dado** que un documento no tiene caja ni nivel asignado, **cuando** intento guardarlo, **entonces** el sistema rechaza el registro exigiendo al menos una coordenada de estantería y nivel.  
+* **Dado** que selecciono la modalidad `Material suelto`, **cuando** ingreso fechas extremas válidas (`fecha_fin >= fecha_inicio`) y elijo directamente la estantería y el nivel/sección, **entonces** el sistema valida la regla de pertenencia entre la oficina del documento y la sección, y guarda el registro como material suelto sin caja ni carpeta.  
+* **Dado** que un documento no tiene caja/carpeta ni nivel asignado, **cuando** intento guardarlo, **entonces** el sistema rechaza el registro exigiendo al menos una coordenada de estantería y nivel.  
 * **Dado** que estoy catalogando varios expedientes sueltos en el mismo nivel/sección, **cuando** uso **"Crear y crear otro"**, **entonces** el sistema mantiene preseleccionados oficina, tipo documental, modo suelto y nivel/sección, limpiando solo los datos propios del siguiente documento.
 
 #### **HU-2.3 — Registrar y actualizar el estado físico del documento**
@@ -74,7 +86,7 @@
 
 **Como** operario del archivo, **quiero** registrar el cambio de ubicación física de un documento o de una caja completa indicando el motivo **para** mantener el inventario actualizado cuando ocurra un traslado excepcional.
 
-* **Dado** que modifico la ubicación física de un documento o caja hacia un destino que cumple las reglas de pertenencia, **cuando** ingreso el motivo del movimiento y confirmo, **entonces** se actualiza la ubicación actual y se guarda un registro inmutable con ubicación anterior, nueva ubicación, fecha y motivo.  
+* **Dado** que modifico la ubicación física de un documento (hacia una caja + carpeta o hacia material suelto) o de una caja hacia un destino que cumple las reglas de pertenencia, **cuando** ingreso el motivo del movimiento y confirmo, **entonces** se actualiza la ubicación actual y se guarda un registro inmutable con ubicación anterior, nueva ubicación, fecha y motivo.  
 * **Dado** que intento cambiar la ubicación de un documento o caja sin indicar un motivo, **cuando** confirmo la acción, **entonces** el sistema impide completar la reubicación hasta registrar el motivo.  
 * **Dado** que reubico una caja completa a otro nivel permitido, **cuando** confirmo el traslado, **entonces** todos los documentos contenidos en esa caja reflejan automáticamente la nueva estantería y nivel
 
@@ -90,19 +102,18 @@
 
 * ## **Dado** que escribo un nombre sin tildes o con un error menor de escritura respecto al registro original, **cuando** busco, **entonces** el sistema incluye las coincidencias aproximadas en los resultados.
 
-#### **HU-3.2 — Filtrar documentos por fecha (exacta o rango), tipo y oficina**
+#### **HU-3.2 — Filtrar documentos por fechas extremas (fecha puntual o rango), tipo y oficina**
 
-## **Como** operario del archivo, **quiero** filtrar el inventario por fecha exacta o rango de fechas del documento, tipo documental y oficina productora **para** acotar rápidamente la búsqueda tanto cuando conozco el día exacto como cuando solo dispongo del mes o año.
+**Como** operario del archivo, **quiero** filtrar el inventario por una fecha puntual o un rango de fechas contra las fechas extremas del documento, además de tipo documental y oficina productora **para** encontrar cualquier expediente que cubra el periodo consultado.
 
-* ## **Dado** que ingreso una fecha exacta (o un rango Desde/Hasta), un tipo documental o una oficina (de forma individual o combinada), **cuando** aplico los filtros, **entonces** el listado muestra únicamente los documentos que cumplen todos los criterios seleccionados.
-
-* ## **Dado** que no existen documentos para la combinación de filtros ingresada, **cuando** consulto, **entonces** el sistema muestra un mensaje claro indicando que no hay coincidencias y permite limpiar los filtros fácilmente.
+* **Dado** que ingreso una fecha puntual `X` (o un rango `Desde` / `Hasta`), un tipo documental o una oficina (de forma individual o combinada), **cuando** aplico los filtros, **entonces** el listado muestra los documentos cuyo intervalo se traslapa con el criterio (`start_date <= Hasta AND end_date >= Desde`, o `start_date <= X <= end_date` para una fecha puntual) y cumple los demás filtros.
+* **Dado** que no existen documentos para la combinación de filtros ingresada, **cuando** consulto, **entonces** el sistema muestra un mensaje claro indicando que no hay coincidencias y permite limpiar los filtros fácilmente.
 
 #### **HU-3.3 — Consultar la ubicación topográfica completa y disponibilidad**
 
-## **Como** operario del archivo, **quiero** ver de un vistazo la ruta física exacta y el estado de disponibilidad de un documento desde los resultados de búsqueda **para** ir directamente al estante correcto sin abrir múltiples pantallas.
+**Como** operario del archivo, **quiero** ver de un vistazo la ruta física exacta (incluyendo caja y carpeta) y el estado de disponibilidad de un documento desde los resultados de búsqueda **para** ir directamente al estante correcto sin abrir múltiples pantallas ni depender solo de pasar el mouse.
 
-* ## **Dado** que encuentro un documento en los resultados de búsqueda, **cuando** visualizo su fila o detalle, **entonces** veo claramente: Estantería, Nivel, Sección, Caja (o etiqueta de "Material suelto"), Carpeta/Legajo (si aplica), Estado físico y Disponibilidad (`En bodega`, `En salida/préstamo` o `Extraviado`).
+* **Dado** que encuentro un documento en los resultados de búsqueda, **cuando** visualizo su fila o detalle, **entonces** veo claramente: Estantería, Nivel, Sección, Caja y Carpeta (o etiqueta de "Material suelto"), Fechas extremas, Estado físico y Disponibilidad (`En bodega`, `En salida` con sublínea visible de solicitante y fecha límite, o `Extraviado`).
 
 ## 
 

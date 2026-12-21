@@ -26,16 +26,27 @@ class DocumentLoanForm
                     ->schema([
                         Select::make('document_id')
                             ->label('Documento a retirar')
-                            ->options(fn (): array => Document::query()
+                            ->searchable()
+                            ->getSearchResultsUsing(fn (string $search): array => Document::query()
                                 ->where('availability', DocumentAvailabilityEnum::IN_ARCHIVE)
                                 ->where('condition', '!=', DocumentConditionEnum::LOST)
-                                ->orderBy('title')
-                                ->get()
+                                ->searchByQuery($search)
+                                ->limit(30)
+                                ->get(['id', 'code', 'title'])
                                 ->mapWithKeys(fn (Document $doc): array => [
                                     $doc->id => "{$doc->code} — {$doc->title}",
                                 ])
                                 ->all())
-                            ->searchable()
+                            ->getOptionLabelUsing(function (mixed $value): ?string {
+                                if (blank($value)) {
+                                    return null;
+                                }
+
+                                $doc = Document::query()->find($value, ['id', 'code', 'title']);
+
+                                return $doc ? "{$doc->code} — {$doc->title}" : null;
+                            })
+                            ->placeholder('Escribe código, nombre o asunto para buscar...')
                             ->required()
                             ->columnSpanFull(),
                         TextInput::make('requester_name')

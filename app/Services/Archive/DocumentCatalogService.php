@@ -29,16 +29,20 @@ class DocumentCatalogService
     public function create(array $data): Document
     {
         return DB::transaction(function () use ($data): Document {
-            [$boxId, $shelfLevelId] = $this->resolveStorageTarget($data);
+            [$boxId, $folderId, $shelfLevelId] = $this->resolveStorageTarget($data);
 
             $officeId = (int) $data['office_id'];
             $documentTypeId = (int) $data['document_type_id'];
+            $startDate = $data['start_date'];
+            $endDate = filled($data['end_date'] ?? null) ? $data['end_date'] : $startDate;
 
+            $this->belongingValidator->validateDateRange($startDate, $endDate);
             $this->belongingValidator->validateDocumentPlacement(
                 $officeId,
                 $documentTypeId,
                 $boxId,
                 $shelfLevelId,
+                $folderId,
             );
 
             $condition = $this->resolveCondition($data['condition'] ?? DocumentConditionEnum::GOOD);
@@ -51,10 +55,11 @@ class DocumentCatalogService
                 'office_id' => $officeId,
                 'document_type_id' => $documentTypeId,
                 'box_id' => $boxId,
+                'folder_id' => $folderId,
                 'shelf_level_id' => $shelfLevelId,
-                'folder_number' => filled($data['folder_number'] ?? null) ? (int) $data['folder_number'] : null,
                 'title' => trim((string) $data['title']),
-                'document_date' => $data['document_date'],
+                'start_date' => $startDate,
+                'end_date' => $endDate,
                 'condition' => $condition,
                 'availability' => $availability,
                 'observations' => filled($data['observations'] ?? null) ? trim((string) $data['observations']) : null,
@@ -74,6 +79,10 @@ class DocumentCatalogService
         return DB::transaction(function () use ($document, $data): Document {
             $officeId = (int) ($data['office_id'] ?? $document->office_id);
             $documentTypeId = (int) ($data['document_type_id'] ?? $document->document_type_id);
+            $startDate = $data['start_date'] ?? $document->start_date;
+            $endDate = $data['end_date'] ?? $document->end_date;
+
+            $this->belongingValidator->validateDateRange($startDate, $endDate);
 
             if ($officeId !== $document->office_id || $documentTypeId !== $document->document_type_id) {
                 $this->belongingValidator->validateDocumentPlacement(
@@ -81,6 +90,7 @@ class DocumentCatalogService
                     $documentTypeId,
                     $document->box_id,
                     $document->shelf_level_id,
+                    $document->folder_id,
                 );
             }
 
@@ -102,11 +112,9 @@ class DocumentCatalogService
             $document->update([
                 'office_id' => $officeId,
                 'document_type_id' => $documentTypeId,
-                'folder_number' => array_key_exists('folder_number', $data)
-                    ? (filled($data['folder_number']) ? (int) $data['folder_number'] : null)
-                    : $document->folder_number,
                 'title' => array_key_exists('title', $data) ? trim((string) $data['title']) : $document->title,
-                'document_date' => $data['document_date'] ?? $document->document_date,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
                 'condition' => $newCondition,
                 'availability' => $newAvailability,
                 'observations' => array_key_exists('observations', $data)
@@ -114,30 +122,34 @@ class DocumentCatalogService
                     : $document->observations,
             ]);
 
-            return $document->fresh(['office', 'documentType', 'box.shelfLevel.shelf', 'shelfLevel.shelf']);
+            return $document->fresh(['office', 'documentType', 'box.shelfLevel.shelf', 'folder', 'shelfLevel.shelf']);
         });
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{0: int|null, 1: int|null}
+     * @return array{0: int|null, 1: int|null, 2: int|null}
      */
     protected function resolveStorageTarget(array $data): array
     {
         $mode = $data['storage_mode'] ?? null;
 
         if ($mode === 'box') {
-            return [isset($data['box_id']) && $data['box_id'] !== '' ? (int) $data['box_id'] : null, null];
+            $boxId = isset($data['box_id']) && $data['box_id'] !== '' ? (int) $data['box_id'] : null;
+            $folderId = isset($data['folder_id']) && $data['folder_id'] !== '' ? (int) $data['folder_id'] : null;
+
+            return [$boxId, $folderId, null];
         }
 
         if ($mode === 'loose') {
-            return [null, isset($data['shelf_level_id']) && $data['shelf_level_id'] !== '' ? (int) $data['shelf_level_id'] : null];
+            return [null, null, isset($data['shelf_level_id']) && $data['shelf_level_id'] !== '' ? (int) $data['shelf_level_id'] : null];
         }
 
         $boxId = isset($data['box_id']) && $data['box_id'] !== '' ? (int) $data['box_id'] : null;
+        $folderId = isset($data['folder_id']) && $data['folder_id'] !== '' ? (int) $data['folder_id'] : null;
         $shelfLevelId = isset($data['shelf_level_id']) && $data['shelf_level_id'] !== '' ? (int) $data['shelf_level_id'] : null;
 
-        return [$boxId, $shelfLevelId];
+        return [$boxId, $folderId, $shelfLevelId];
     }
 
     protected function resolveCondition(DocumentConditionEnum|string $condition): DocumentConditionEnum

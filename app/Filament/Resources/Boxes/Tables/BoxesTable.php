@@ -6,6 +6,9 @@ use App\Filament\Support\Actions\CommonActions;
 use App\Filament\Support\Actions\RelocationActions;
 use App\Filament\Support\Columns\CommonColumns;
 use App\Models\Box;
+use App\Models\Folder;
+use Carbon\Carbon;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +24,10 @@ class BoxesTable
                     'office',
                     'documentType',
                 ])
-                ->withExists('documents'))
+                ->withCount('folders')
+                ->withExists(['documents', 'folders'])
+                ->withMin('documents', 'start_date')
+                ->withMax('documents', 'end_date'))
             ->defaultSort('code', 'asc')
             ->columns([
                 CommonColumns::textColumn('code', 'CÓDIGO')
@@ -30,6 +36,29 @@ class BoxesTable
                     ->placeholder('—'),
                 CommonColumns::textColumn('documentType.name', 'TIPO DOCUMENTAL'),
                 CommonColumns::textColumn('office.name', 'OFICINA PRODUCTORA'),
+                TextColumn::make('folders_count')
+                    ->label('CARPETAS')
+                    ->formatStateUsing(fn (int $state): string => "{$state} / ".Folder::MAX_FOLDERS_PER_BOX)
+                    ->extraAttributes(['class' => 'font-mono tabular-nums'])
+                    ->sortable(),
+                TextColumn::make('date_range')
+                    ->label('FECHAS')
+                    ->state(function (Box $record): string {
+                        $min = $record->documents_min_start_date;
+                        $max = $record->documents_max_end_date;
+
+                        if ($min === null && $max === null) {
+                            return '—';
+                        }
+
+                        $start = Carbon::parse($min ?? $max);
+                        $end = Carbon::parse($max ?? $min);
+
+                        return $start->isSameDay($end)
+                            ? $start->format('d/m/Y')
+                            : "{$start->format('d/m/Y')} – {$end->format('d/m/Y')}";
+                    })
+                    ->extraAttributes(['class' => 'font-mono tabular-nums']),
                 CommonColumns::topographicLocationColumn(),
             ])
             ->filters([

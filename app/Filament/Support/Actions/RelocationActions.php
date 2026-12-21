@@ -4,10 +4,13 @@ namespace App\Filament\Support\Actions;
 
 use App\Models\Box;
 use App\Models\Document;
+use App\Models\Folder;
 use App\Models\ShelfLevel;
+use App\Services\Archive\FolderService;
 use App\Services\Archive\RelocationService;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -24,7 +27,8 @@ class RelocationActions
             ->label('Reubicar')
             ->icon('heroicon-m-arrows-right-left')
             ->color('gray')
-            ->modalHeading('Reubicar Documento')
+            ->modalHeading('Reubicar documento')
+            ->modalSubmitActionLabel('Confirmar reubicación')
             ->modalDescription(fn (Document $record): string => "Ubicación actual: {$record->topographic_location}")
             ->form(fn (Document $record): array => [
                 Radio::make('storage_mode')
@@ -41,6 +45,7 @@ class RelocationActions
                             $set('to_shelf_level_id', null);
                         } else {
                             $set('to_box_id', null);
+                            $set('to_folder_id', null);
                         }
                     })
                     ->required(),
@@ -57,10 +62,83 @@ class RelocationActions
                             $box->id => "{$box->code} ({$box->topographic_location})",
                         ])
                         ->all())
+                    ->default($record->box_id)
                     ->searchable()
+                    ->live()
+                    ->afterStateUpdated(function (Set $set): void {
+                        $set('to_folder_id', null);
+                    })
                     ->required(fn (Get $get): bool => ($get('storage_mode') ?? 'box') === 'box'),
+                Select::make('to_folder_id')
+                    ->label('Carpeta destino (1 a 10)')
+                    ->visible(fn (Get $get): bool => ($get('storage_mode') ?? 'box') === 'box')
+                    ->options(function (Get $get): array {
+                        $boxId = $get('to_box_id');
+
+                        if (! $boxId) {
+                            return [];
+                        }
+
+                        return Folder::query()
+                            ->where('box_id', $boxId)
+                            ->withMin('documents', 'start_date')
+                            ->withMax('documents', 'end_date')
+                            ->orderBy('folder_number')
+                            ->get()
+                            ->mapWithKeys(fn (Folder $folder): array => [
+                                $folder->id => "{$folder->label} ({$folder->effective_date_range_label})",
+                            ])
+                            ->all();
+                    })
+                    ->default($record->folder_id)
+                    ->searchable()
+                    ->disabled(fn (Get $get): bool => ! $get('to_box_id'))
+                    ->createOptionForm(function (Get $get): ?array {
+                        $boxId = $get('to_box_id');
+
+                        if (! $boxId) {
+                            return null;
+                        }
+
+                        $box = Box::query()->find($boxId);
+
+                        if (! $box || $box->folders()->count() >= Folder::MAX_FOLDERS_PER_BOX) {
+                            return null;
+                        }
+
+                        return [
+                            TextInput::make('folder_number')
+                                ->label('Número de carpeta')
+                                ->numeric()
+                                ->integer()
+                                ->minValue(1)
+                                ->maxValue(Folder::MAX_FOLDERS_PER_BOX)
+                                ->prefix('Carpeta')
+                                ->default(fn (): ?int => $box->nextAvailableFolderNumber())
+                                ->required(),
+                            DatePicker::make('start_date')
+                                ->label('Fecha de inicio (opcional)')
+                                ->native(false)
+                                ->displayFormat('d/m/Y'),
+                            DatePicker::make('end_date')
+                                ->label('Fecha de finalización (opcional)')
+                                ->native(false)
+                                ->displayFormat('d/m/Y')
+                                ->afterOrEqual('start_date'),
+                        ];
+                    })
+                    ->createOptionModalHeading('Crear nueva carpeta en caja destino')
+                    ->createOptionUsing(function (array $data, Get $get): int {
+                        $box = Box::query()->findOrFail((int) $get('to_box_id'));
+
+                        return app(FolderService::class)->create($box, $data)->id;
+                    })
+                    ->required(fn (Get $get): bool => ($get('storage_mode') ?? 'box') === 'box')
+                    ->placeholder(fn (Get $get): string => $get('to_box_id')
+                        ? 'Selecciona o crea una carpeta'
+                        : 'Selecciona primero la caja destino'),
                 Select::make('to_shelf_level_id')
-                    ->label('Nivel / Sección destino (Material suelto)')
+                    ->label('Nivel / Sección destino (material suelto)')
                     ->visible(fn (Get $get): bool => $get('storage_mode') === 'loose')
                     ->options(fn (): array => ShelfLevel::query()
                         ->with('shelf')
@@ -77,14 +155,6 @@ class RelocationActions
                         ->all())
                     ->searchable()
                     ->required(fn (Get $get): bool => $get('storage_mode') === 'loose'),
-                TextInput::make('folder_number')
-                    ->label('N° de carpeta (opcional)')
-                    ->numeric()
-                    ->integer()
-                    ->minValue(1)
-                    ->maxValue(999)
-                    ->prefix('Carpeta')
-                    ->default($record->folder_number),
                 Textarea::make('reason')
                     ->label('Motivo del traslado')
                     ->required()
@@ -116,7 +186,8 @@ class RelocationActions
             ->label('Reubicar caja')
             ->icon('heroicon-m-arrows-right-left')
             ->color('gray')
-            ->modalHeading('Reubicar Caja Física')
+            ->modalHeading('Reubicar caja física')
+            ->modalSubmitActionLabel('Confirmar reubicación')
             ->modalDescription(function (Box $record): string {
                 $docCount = $record->documents()->count();
 

@@ -11,8 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'box_id',
     'from_shelf_level_id',
     'from_box_id',
+    'from_folder_id',
     'to_shelf_level_id',
     'to_box_id',
+    'to_folder_id',
     'reason',
     'moved_by',
     'moved_at',
@@ -51,6 +53,11 @@ class RelocationLog extends Model
         return $this->belongsTo(Box::class, 'from_box_id');
     }
 
+    public function fromFolder(): BelongsTo
+    {
+        return $this->belongsTo(Folder::class, 'from_folder_id');
+    }
+
     public function toShelfLevel(): BelongsTo
     {
         return $this->belongsTo(ShelfLevel::class, 'to_shelf_level_id');
@@ -59,6 +66,11 @@ class RelocationLog extends Model
     public function toBox(): BelongsTo
     {
         return $this->belongsTo(Box::class, 'to_box_id');
+    }
+
+    public function toFolder(): BelongsTo
+    {
+        return $this->belongsTo(Folder::class, 'to_folder_id');
     }
 
     public function movedBy(): BelongsTo

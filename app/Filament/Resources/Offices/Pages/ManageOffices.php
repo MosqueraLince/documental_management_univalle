@@ -24,7 +24,7 @@ class ManageOffices extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            CommonActions::createHeaderAction('Nueva'),
+            CommonActions::createHeaderAction('Nueva oficina'),
         ];
     }
 }

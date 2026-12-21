@@ -34,6 +34,7 @@ class DocumentsTable
                     'office',
                     'documentType',
                     'box.shelfLevel.shelf',
+                    'folder',
                     'shelfLevel.shelf',
                     'activeLoan',
                 ])
@@ -52,7 +53,10 @@ class DocumentsTable
                     ->searchable(['title', 'code'])
                     ->sortable()
                     ->wrap(),
-                CommonColumns::dateColumn('document_date', 'FECHA'),
+                TextColumn::make('date_range_label')
+                    ->label('FECHAS')
+                    ->extraAttributes(['class' => 'font-mono tabular-nums'])
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('start_date', $direction)),
                 TextColumn::make('documentType.name')
                     ->label('OFICINA / TIPO')
                     ->description(fn (Document $record): string => $record->office->name)
@@ -60,6 +64,13 @@ class DocumentsTable
                 CommonColumns::topographicLocationColumn(),
                 CommonColumns::badgeColumn('condition', 'ESTADO FÍSICO'),
                 CommonColumns::badgeColumn('availability', 'DISPONIBILIDAD')
+                    ->description(function (Document $record): ?string {
+                        if ($record->availability !== DocumentAvailabilityEnum::ON_LOAN || ! $record->activeLoan) {
+                            return null;
+                        }
+
+                        return "{$record->activeLoan->requester_name} · Límite {$record->activeLoan->due_date->format('d/m/Y')}";
+                    })
                     ->tooltip(function (Document $record): ?string {
                         if ($record->availability !== DocumentAvailabilityEnum::ON_LOAN || ! $record->activeLoan) {
                             return null;
@@ -73,16 +84,16 @@ class DocumentsTable
             ->deferFilters()
             ->filters([
                 Filter::make('document_date')
-                    ->label('Fecha del documento')
+                    ->label('Fechas del documento')
                     ->columns(2)
                     ->columnSpan(2)
                     ->form([
                         DatePicker::make('from')
-                            ->label('Fecha desde / exacta')
+                            ->label('Desde')
                             ->native(false)
                             ->displayFormat('d/m/Y'),
                         DatePicker::make('until')
-                            ->label('Fecha hasta')
+                            ->label('Hasta')
                             ->native(false)
                             ->displayFormat('d/m/Y'),
                     ])
@@ -90,11 +101,11 @@ class DocumentsTable
                         return $query
                             ->when(
                                 $data['from'] ?? null,
-                                fn (Builder $q, string $date): Builder => $q->whereDate('document_date', '>=', $date),
+                                fn (Builder $q, string $date): Builder => $q->whereDate('end_date', '>=', $date),
                             )
                             ->when(
                                 $data['until'] ?? null,
-                                fn (Builder $q, string $date): Builder => $q->whereDate('document_date', '<=', $date),
+                                fn (Builder $q, string $date): Builder => $q->whereDate('start_date', '<=', $date),
                             );
                     })
                     ->indicateUsing(function (array $data): array {
@@ -134,7 +145,8 @@ class DocumentsTable
                     ->color('gray')
                     ->visible(fn (Document $record): bool => $record->availability === DocumentAvailabilityEnum::IN_ARCHIVE
                         && $record->condition !== DocumentConditionEnum::LOST)
-                    ->modalHeading('Registrar Salida Física')
+                    ->modalHeading('Registrar salida física')
+                    ->modalSubmitActionLabel('Registrar salida')
                     ->modalDescription(fn (Document $record): string => "{$record->code} — {$record->title}")
                     ->form([
                         TextInput::make('requester_name')

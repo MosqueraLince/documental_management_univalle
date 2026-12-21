@@ -29,7 +29,7 @@ class BoxPolicy
 
     public function delete(User $user, Box $box): bool
     {
-        return ! $box->hasDocuments();
+        return ! $box->hasDocuments() && ! $box->hasFolders();
     }
 
     public function restore(User $user, Box $box): bool

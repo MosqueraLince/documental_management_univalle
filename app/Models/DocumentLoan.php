@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'document_id',
@@ -104,5 +105,37 @@ class DocumentLoan extends Model
     public function scopeClosed(Builder $query): Builder
     {
         return $query->whereNotNull('returned_at');
+    }
+
+    /**
+     * Fetch all loan status counts in a single PostgreSQL aggregate query using FILTER.
+     *
+     * @return array{open: int, active: int, due_soon: int, overdue: int, closed: int}
+     */
+    public static function statusCounts(): array
+    {
+        $today = today()->toDateString();
+        $tomorrow = today()->addDay()->toDateString();
+
+        $row = DB::selectOne(
+            <<<'SQL'
+                SELECT
+                    COUNT(*) FILTER (WHERE returned_at IS NULL) AS open_count,
+                    COUNT(*) FILTER (WHERE returned_at IS NULL AND due_date > ?) AS active_count,
+                    COUNT(*) FILTER (WHERE returned_at IS NULL AND due_date >= ? AND due_date <= ?) AS due_soon_count,
+                    COUNT(*) FILTER (WHERE returned_at IS NULL AND due_date < ?) AS overdue_count,
+                    COUNT(*) FILTER (WHERE returned_at IS NOT NULL) AS closed_count
+                FROM document_loans
+            SQL,
+            [$tomorrow, $today, $tomorrow, $today],
+        );
+
+        return [
+            'open' => (int) ($row->open_count ?? 0),
+            'active' => (int) ($row->active_count ?? 0),
+            'due_soon' => (int) ($row->due_soon_count ?? 0),
+            'overdue' => (int) ($row->overdue_count ?? 0),
+            'closed' => (int) ($row->closed_count ?? 0),
+        ];
     }
 }

@@ -1,6 +1,6 @@
 # **Modelo de Datos Relacional y Mapa de Rendimiento — PostgreSQL 16**
 
-El diseño separa de forma estricta la **estructura física** (shelves → shelf\_levels → boxes), la **clasificación normativa TRD** (offices → document\_types), el **inventario central** (documents) y los **procesos operativos** (relocation\_logs, document\_loans, holidays).
+El diseño separa de forma estricta la **estructura física** (shelves → shelf\_levels → boxes → folders), la **clasificación normativa TRD** (offices → document\_types), el **inventario central** (documents) y los **procesos operativos** (relocation\_logs, document\_loans, holidays).
 
 ## **1\. Diagrama Entidad-Relación (Mermaid)**
 
@@ -23,7 +23,9 @@ erDiagram
     shelves ||--|{ shelf_levels : "contiene"
     shelf_levels ||--o{ boxes : "almacena"
     shelf_levels ||--o{ documents : "aloja_suelto"
+    boxes ||--o{ folders : "contiene_hasta_10"
     boxes ||--o{ documents : "contiene"
+    folders ||--o{ documents : "agrupa"
 
     documents ||--o{ document_loans : "tiene_salidas"
     documents ||--o{ relocation_logs : "historial_doc"
@@ -93,16 +95,28 @@ erDiagram
         timestamp updated_at
     }
 
+    folders {
+        bigint id PK
+        bigint box_id FK
+        smallint folder_number "1..10, UK compuesto con box_id"
+        date start_date "nullable - manual prevalece sobre calculado"
+        date end_date "nullable - manual prevalece sobre calculado"
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }
+
     documents {
         bigint id PK
         varchar code UK
         bigint office_id FK
         bigint document_type_id FK
         bigint box_id FK "nullable - XOR con shelf_level_id"
+        bigint folder_id FK "nullable - FK compuesta con box_id"
         bigint shelf_level_id FK "nullable - material suelto"
-        varchar folder_label "nullable - carpeta o legajo opcional"
         varchar title
-        date document_date
+        date start_date
+        date end_date
         varchar condition "Enum: good, fair, damaged, restoration, lost"
         varchar availability "Enum: in_archive, on_loan, lost"
         text observations
@@ -117,8 +131,10 @@ erDiagram
         bigint box_id FK "nullable - traslado de caja completa"
         bigint from_shelf_level_id FK
         bigint from_box_id FK "nullable"
+        bigint from_folder_id FK "nullable"
         bigint to_shelf_level_id FK
         bigint to_box_id FK "nullable"
+        bigint to_folder_id FK "nullable"
         text reason
         bigint moved_by FK
         timestamp moved_at
@@ -163,7 +179,8 @@ Todas las llaves foráneas estructurales llevan **ON DELETE RESTRICT** para cump
 | **shelves** | PK(id), UK(code) | Representa las 5–6 estanterías del depósito único (E1–E6). |
 | **shelf\_levels** | PK(id), FK(shelf\_id), FK(office\_id), UK(shelf\_id, code), UK(id, office\_id) | Cada entrepaño/sección tiene una oficina propietaria (**RN-02**). |
 | **boxes** | PK(id), FK(shelf\_level\_id), FK(document\_type\_id, office\_id), UK(code), UK(id, document\_type\_id, office\_id) | Garantiza que la caja pertenezca a una sola oficina y a un solo tipo documental (**RN-03**). Al mover la caja, solo cambia shelf\_level\_id. |
-| **documents** | PK(id), UK(code), FK(document\_type\_id, office\_id), FK(box\_id, document\_type\_id, office\_id), FK(shelf\_level\_id) | Núcleo del inventario. Incluye `folder_number` (`smallint` nullable `>= 1`) para numerar carpetas de forma uniforme (`Carpeta 1`, `Carpeta 2`) sin errores de digitación libre. `condition` y `availability` se almacenan como varchar(30) con CHECK alineado a los PHP Enums y a la coherencia de `lost` (**RN-08**). |
+| **folders** | PK(id), FK(box\_id), UK(box\_id, folder\_number), UK(id, box\_id), CHECK(folder\_number BETWEEN 1 AND 10) | Subdivisión física de cada caja (**RN-10**, máximo 10 carpetas). `start_date` y `end_date` son opcionales: si están vacíos se calculan desde los documentos contenidos; si se definen manualmente, prevalecen (**RN-09**). |
+| **documents** | PK(id), UK(code), FK(document\_type\_id, office\_id), FK(box\_id, document\_type\_id, office\_id), FK(folder\_id, box\_id), FK(shelf\_level\_id) | Núcleo del inventario. Registra fechas extremas (`start_date`, `end_date` con `end_date >= start_date`, **RN-09**). Cuando está en caja exige `folder_id` coherente con `box_id` (**RN-04**). `condition` y `availability` se almacenan como varchar(30) con CHECK alineado a los PHP Enums y a la coherencia de `lost` (**RN-08**). |
 | **relocation\_logs** | PK(id), FK(document\_id), FK(box\_id), FK(from/to\_shelf\_level\_id), FK(moved\_by) | Tabla **append-only** (sin updated\_at). Usa FKs explícitas con CHECK XOR en lugar de polimorfismo (morphs) para conservar integridad referencial real. |
 | **document\_loans** | PK(id), UK(loan\_code), FK(document\_id), FK(registered\_by), FK(closed\_by) | Controla salidas con planilla física y plazo de 5 días hábiles (due\_date). El estado Vencido se deriva de returned\_at IS NULL AND due\_date \< CURRENT\_DATE. |
 | **holidays** | PK(id), UK(holiday\_date) | Calendario de festivos de Colombia usado por BusinessDayCalculator (**RN-06**). |
@@ -202,13 +219,36 @@ CREATE SEQUENCE loan_code_seq START 1;
 SQL
 
 ```
--- RN-04: Exactamente en caja O material suelto (nunca ambos, nunca ninguno)
+-- RN-10: Carpetas acotadas de 1 a 10 por caja, sin duplicados
+ALTER TABLE folders
+ADD CONSTRAINT chk_folder_number_range CHECK (folder_number BETWEEN 1 AND 10),
+ADD CONSTRAINT uq_folders_box_number UNIQUE (box_id, folder_number),
+ADD CONSTRAINT uq_folders_id_box UNIQUE (id, box_id);
+
+-- RN-09: Coherencia de fechas extremas en carpetas (cuando se definen manualmente)
+ALTER TABLE folders
+ADD CONSTRAINT chk_folder_date_range CHECK (
+    start_date IS NULL OR end_date IS NULL OR end_date >= start_date
+);
+
+-- RN-04: Exactamente en caja+carpeta O material suelto (nunca ambos, nunca ninguno)
 ALTER TABLE documents
 ADD CONSTRAINT chk_document_location_xor CHECK (
-    (box_id IS NOT NULL AND shelf_level_id IS NULL)
+    (box_id IS NOT NULL AND folder_id IS NOT NULL AND shelf_level_id IS NULL)
     OR
-    (box_id IS NULL AND shelf_level_id IS NOT NULL)
+    (box_id IS NULL AND folder_id IS NULL AND shelf_level_id IS NOT NULL)
 );
+
+-- RN-09: Coherencia de fechas extremas en documentos
+ALTER TABLE documents
+ADD CONSTRAINT chk_document_date_range CHECK (end_date >= start_date);
+
+-- RN-04: La carpeta asignada al documento debe pertenecer a la misma caja
+ALTER TABLE documents
+ADD CONSTRAINT fk_documents_folder_box
+FOREIGN KEY (folder_id, box_id)
+REFERENCES folders (id, box_id)
+ON DELETE RESTRICT;
 
 -- RN-01: El tipo documental debe pertenecer a la misma oficina del documento
 ALTER TABLE documents
@@ -278,9 +318,11 @@ Diseñado para responder en milisegundos sobre las consultas exactas de la Épic
 | :---- | :---- | :---- | :---- | :---- |
 | **documents** | idx\_documents\_search\_vector | **GIN** | (search\_vector) | **HU-3.1:** Búsqueda léxica en español sin tildes por nombre, asunto, código y observaciones con ranking ts\_rank. |
 | **documents** | idx\_documents\_title\_trgm | **GIN (gin\_trgm\_ops)** | (lower(immutable\_unaccent(title))) | **HU-3.1 / RNF-05:** Búsqueda tolerante a errores tipográficos y subcadenas (word\_similarity / %). |
-| **documents** | idx\_documents\_filter\_exact | **B-Tree** | (document\_date, office\_id, document\_type\_id) | **HU-3.2:** Filtrado por fecha exacta o rango (Desde/Hasta) combinado con oficina y tipo documental. |
+| **documents** | idx\_documents\_filter\_dates | **B-Tree** | (start\_date, end\_date, office\_id, document\_type\_id) | **HU-3.2:** Filtrado por superposición de fechas extremas (fecha puntual o rango Desde/Hasta) combinado con oficina y tipo documental. |
 | **documents** | idx\_documents\_availability\_cond | **B-Tree** | (availability, condition) | **HU-3.2 / HU-2.3:** Filtrado por disponibilidad (En bodega, En salida, Extraviado) y estado físico. |
 | **documents** | idx\_documents\_box\_id | **B-Tree** | (box\_id) WHERE box\_id IS NOT NULL | **HU-2.4:** Listado de documentos contenidos en una caja y conteo al reubicar caja completa. |
+| **documents** | idx\_documents\_folder\_id | **B-Tree** | (folder\_id) WHERE folder\_id IS NOT NULL | **HU-1.6 / RN-09:** Cálculo rápido de fechas extremas automáticas de una carpeta (`MIN(start_date)`, `MAX(end_date)`) y bloqueo de borrado con documentos. |
+| **folders** | uq\_folders\_box\_number | **Unique B-Tree** | (box\_id, folder\_number) | **HU-1.6 / RN-10:** Listado ordenado de carpetas `1..10` dentro de una caja y unicidad por caja. |
 | **documents** | idx\_documents\_shelf\_level\_id | **B-Tree** | (shelf\_level\_id) WHERE shelf\_level\_id IS NOT NULL | **HU-2.2 / HU-1.4:** Verificar si un nivel tiene material suelto antes de borrarlo o cambiar su oficina. |
 | **boxes** | idx\_boxes\_shelf\_level\_id | **B-Tree** | (shelf\_level\_id) | **HU-1.4:** Verificar si un nivel tiene cajas antes de cambiar pertenencia de oficina o eliminarlo. |
 | **document\_loans** | uq\_active\_loan\_per\_document | **Unique Partial B-Tree** | (document\_id) WHERE returned\_at IS NULL | **HU-4.2 / RN-05:** Bloqueo de doble salida activa y lookup rápido del solicitante actual en tooltip. |
@@ -294,5 +336,5 @@ Diseñado para responder en milisegundos sobre las consultas exactas de la Épic
 1. **Depósito único:** No se crea tabla warehouses porque todo el archivo opera en un único cuarto con 5–6 estanterías. Si en Fase 2 se abre una segunda sede, bastará agregar warehouse\_id a shelves.  
 2. **Secciones dentro de niveles:** Se modela section\_name y office\_id directamente en shelf\_levels. Si en la práctica un mismo entrepaño físico se divide a la mitad entre dos oficinas, se registra como dos coordenadas lógicas (N1-A y N1-B) dentro de la misma estantería, evitando una tabla intermedia innecesaria para \~30 niveles.  
 3. **Pertenencia Oficina ↔ Nivel (RN-02):** Se valida en BelongingValidationService (para dar mensajes legibles en español al operario). Si se desea también bloqueo duro en motor para boxes y documents sueltos contra shelf\_levels.office\_id, se puede añadir la FK compuesta (shelf\_level\_id, office\_id) referenciando shelf\_levels(id, office\_id) siempre que todos los niveles tengan office\_id NOT NULL.  
-4. **Carpetas / legajos sin tabla adicional:** Para un volumen de ~350–400 unidades no se crea tabla `folders`; el atributo opcional `folder_label` en `documents` captura la carpeta o legajo físico dentro de la caja o nivel sin añadir un cuarto nivel relacional innecesario.
+4. **Carpetas (`folders`) con rango de fechas híbrido:** Cada caja nace vacía y admite hasta 10 carpetas (`folder_number` 1..10) sin pre-generar registros vacíos. Al mantener `start_date` y `end_date` como `nullable` en `folders`, si el operario no especifica fechas el sistema deriva el rango efectivo desde `documents` (`MIN(start_date)` / `MAX(end_date)`); si especifica fechas manuales, estas prevalecen sin requerir triggers ni columnas booleanas redundantes.
 

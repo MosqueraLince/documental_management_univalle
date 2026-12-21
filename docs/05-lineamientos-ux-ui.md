@@ -18,7 +18,7 @@ El menú lateral se agrupa por **frecuencia de uso operativo** (máximo 3 grupos
 | :---- | :---- | :---- | :---- |
 | **Operación Diaria** *(abierto por defecto)* | 1\. **Documentos (Buscador)**  2\. **Salidas y Copias** | Diaria | En *Salidas y Copias*: badge rojo (danger) con el conteo de trámites **Vencidos** (solo visible si es mayor a 0). |
 | **Estructura Física** | 3\. **Cajas**  4\. **Estanterías y Niveles** | Ocasional | Ninguno. |
-| **Configuración TRD** *(colapsado por defecto)* | 5\. **Oficinas Productoras**  6\. **Tipos Documentales (TRD)**  7\. **Festivos (Colombia)** | Configuración inicial / anual | Ninguno. |
+| **Configuración TRD** *(colapsado por defecto)* | 5\. **Oficinas Productoras**  6\. **Tipos Documentales (TRD)** | Configuración inicial | Ninguno. |
 
 *Página de aterrizaje tras login:* **Documentos (Buscador)** o un **Dashboard mínimo** con únicamente 2 widgets: tarjetas de resumen rápido (*Total documentos*, *Salidas activas*, *Trámites vencidos*) y un acceso directo a las salidas próximas a vencer/vencidas.
 
@@ -33,9 +33,9 @@ El menú lateral se agrupa por **frecuencia de uso operativo** (máximo 3 grupos
 * **Barra de búsqueda global (`Ctrl+K` / `⌘K`) y filtros:**  
   * Buscador global en la barra superior del panel para consultar documentos (con búsqueda híbrida `tsvector` + `pg_trgm`), cajas, salidas, estanterías y oficinas desde cualquier pantalla.  
   * En **Documentos**, la barra de búsqueda principal queda arriba y los filtros debajo (`FiltersLayout::AboveContent` reordenado visualmente debajo del toolbar + `deferFilters()`), mostrando juntos los botones **Aplicar filtros** y **Restablecer** para limpiar criterios en un clic.  
-  * Nombres unificados entre menú lateral, breadcrumb y título de página: `Documentos`, `Salidas`, `Cajas`, `Estanterías`, `Oficinas`, `Tipos Documentales`, `Días no Hábiles`.  
-  * Carpetas dentro de cajas controladas mediante número entero positivo (`folder_number`, formateado como `Carpeta 1`, `Carpeta 2`) en lugar de texto libre.  
-    1. **Fecha del documento (exacta o rango Desde / Hasta):** Permite ingresar solo *Desde* / fecha exacta o acotar por rango (mes/año) sin cambiar de filtro.  
+  * Nombres unificados entre menú lateral, breadcrumb y título de página: `Documentos`, `Salidas`, `Cajas`, `Estanterías`, `Oficinas`, `Tipos Documentales`.  
+  * Carpetas dentro de cajas modeladas como entidad real (`folders`, hasta 10 por caja: `Carpeta 1` a `Carpeta 10`) con rango de fechas opcional/calculado.  
+    1. **Fechas del documento (Desde / Hasta):** Filtra por superposición contra las fechas extremas (`start_date` y `end_date`), cubriendo tanto una fecha puntual como un rango (mes/año).  
     2. **Oficina productora** (select con búsqueda).  
     3. **Tipo documental** (select con búsqueda).  
     4. **Disponibilidad** (En bodega, En salida, Extraviado).  
@@ -44,11 +44,11 @@ El menú lateral se agrupa por **frecuencia de uso operativo** (máximo 3 grupos
 | Columna | Contenido Visual | Comportamiento |
 | :---- | :---- | :---- |
 | **DOCUMENTO** | Título/Nombre en **negrita** \+ Código interno en sublínea discreta (description). | Ordenable, buscable. |
-| **FECHA** | Fecha exacta del documento (DD/MM/YYYY). | Ordenable. |
+| **FECHAS** | Fechas extremas del documento (`DD/MM/YYYY – DD/MM/YYYY`, o fecha única si inicio y fin coinciden). | Ordenable por fecha de inicio. |
 | **OFICINA / TIPO** | Tipo documental en línea principal \+ Oficina productora en sublínea. | Evita recargar la tabla con dos columnas anchas. |
-| **UBICACIÓN TOPOGRÁFICA** | Formato compacto vía CommonColumns: • En caja: E2 · N3 · Sec. Contabilidad · Caja C-04 *(+ · Carp. 2 si aplica)*  • Suelto: E2 · N3 · Sec. Contabilidad *(+ · Carp. 2 si aplica)* \+ badge gris Material suelto. | Monoespaciado suave o chips legibles de un vistazo. |
+| **UBICACIÓN TOPOGRÁFICA** | Formato compacto vía CommonColumns: • En caja: `E2 · N3 · Sec. Contabilidad · Caja C-04 · Carp. 2`  • Suelto: `E2 · N3 · Sec. Contabilidad` \+ etiqueta `Material suelto`. | Monoespaciado suave o chips legibles de un vistazo. |
 | **ESTADO FÍSICO** | Badge automático del Enum (Bueno, Regular, Deteriorado, En restauración, Extraviado). | Color e icono nativos del Enum. |
-| **DISPONIBILIDAD** | Badge automático (En bodega, En salida, Extraviado). | Si está En salida, tooltip con nombre del solicitante y fecha límite. |
+| **DISPONIBILIDAD** | Badge automático (En bodega, En salida, Extraviado). | Si está `En salida`, muestra sublínea discreta accesible (`Solicitante · Límite DD/MM/YYYY`) sin depender solo de hover/tooltip. |
 
 *   
   **Acciones por fila (recordActions):**  
@@ -61,22 +61,24 @@ El menú lateral se agrupa por **frecuencia de uso operativo** (máximo 3 grupos
 
 Organizado en 2 secciones claras en página dedicada (CreateDocument / EditDocument), optimizado para digitar lotes de decenas de expedientes seguidos durante el levantamiento inicial (~350–400 documentos):
 
-* **Sección 1: Clasificación e Identificación (2 columnas)**  
-  * **Oficina Productora** *(reactivo)* → al cambiar, limpia y filtra los siguientes campos dependientes.  
-  * **Tipo Documental (TRD)** *(filtrado por la Oficina elegida)* → muestra código TRD junto al nombre.  
-  * **Nombre / Asunto del Documento** (ancho completo, foco inicial en carga consecutiva).  
-  * **Fecha Exacta del Documento** \+ **Estado Físico** *(valor por defecto: `Bueno`)*.  
+* **Sección 1: Clasificación e identificación (2 columnas)**  
+  * **Oficina productora** *(reactivo)* → al cambiar, limpia y filtra los siguientes campos dependientes.  
+  * **Tipo documental (TRD)** *(deshabilitado hasta elegir oficina, filtrado por la Oficina elegida)* → muestra código TRD junto al nombre y placeholder dinámico.  
+  * **Nombre / Asunto del documento** (ancho completo, foco inicial en carga consecutiva).  
+  * **Fecha de inicio** y **Fecha de finalización** lado a lado en la misma fila (2 columnas, `fecha_fin >= fecha_inicio`) + **Estado físico** *(valor por defecto: `Bueno`)*.  
   * **Observaciones de conservación** (textarea corto, opcional).  
-* **Sección 2: Ubicación Física en Bodega (RN-02, RN-03, RN-04)**  
+* **Sección 2: Ubicación física en bodega**  
   * Selector tipo radio/toggle claro: **En caja** vs. **Material suelto**.  
-  * **Si elige En caja:** Muestra únicamente el selector de **Caja**, prefiltrado a cajas que pertenezcan a la *Oficina* y al *Tipo Documental* seleccionados. Al elegir la caja, muestra un texto de ayuda solo lectura con su estantería, nivel y sección heredados.  
-  * **Si elige Material suelto:** Oculta el selector de caja y muestra el selector de **Estantería → Nivel / Sección**, prefiltrado únicamente a secciones permitidas para esa *Oficina*.  
-  * **Carpeta / Legajo** *(texto corto opcional, ej. `Carpeta 2`, `Legajo A`)*: referencia física adicional sin crear una tabla intermedia.  
-  * *En modo edición (EditDocument):* Los campos de ubicación física (`box_id` / `shelf_level_id`) aparecen **bloqueados (solo lectura)** con una nota indicando usar la acción **"Reubicar"**. Así se garantiza que ningún cambio de sitio omita el registro de motivo en el historial (RN-07).  
+  * **Si elige En caja:**  
+    * Muestra el selector de **Caja física** *(deshabilitado hasta elegir oficina y tipo documental)*, con **creación en caliente (`createOptionForm`)** heredando oficina y tipo documental. Al elegir la caja, muestra texto de ayuda solo lectura con su estantería, nivel y sección heredados.  
+    * Muestra el selector de **Carpeta** (`1` a `10`, deshabilitado hasta elegir caja), mostrando el rango efectivo de cada carpeta (manual o calculado) y **creación en caliente (`createOptionForm`)** mientras la caja tenga menos de 10 carpetas (sugiriendo el siguiente número disponible).  
+    * Si las fechas extremas del documento quedan fuera del rango de la carpeta seleccionada, muestra una **advertencia accesible** (icono `heroicon-m-exclamation-triangle` + texto conciso ámbar) sin bloquear el guardado.  
+  * **Si elige Material suelto:** Oculta caja y carpeta y muestra el selector de **Estantería / Nivel / Sección** *(deshabilitado hasta elegir oficina)*, prefiltrado únicamente a secciones permitidas para esa *Oficina*.  
+  * *En modo edición (EditDocument y EditBox):* Los campos de ubicación física (`box_id`, `folder_id`, `shelf_level_id`) aparecen **bloqueados (solo lectura)** con una nota indicando usar la acción **"Reubicar"**. Así se garantiza que ningún cambio de sitio omita el registro de motivo en el historial.  
 * **Optimizaciones para carga masiva sin fricción (350–400 expedientes):**  
-  * **"Crear y crear otro" con contexto pegajoso (Sticky Context):** Al guardar con *"Crear y crear otro"* en `CreateDocument`, se conservan preseleccionados **Oficina Productora**, **Tipo Documental**, **Modo (En caja / Material suelto)** y **Caja** (o **Estantería / Nivel**). Solo se limpian *Nombre/Asunto*, *Fecha*, *Carpeta/Legajo* y *Observaciones*, restaurando *Estado Físico* a `Bueno`. Esto reduce la captura repetitiva por caja a **Título → Tab → Fecha → Enter**.  
-  * **Reactividad acotada:** Usar `->live()` exclusivamente en los selectores dependientes (*Oficina*, *Tipo Documental*, *Modo* y *Caja*), evitando round-trips de Livewire al teclear en campos de texto o fecha.  
-  * **Alta rápida directa desde Caja (`BoxResource`):** En la ficha de edición/vista de una caja (`DocumentsRelationManager` o acción modal *"Agregar documento a esta caja"*), los campos `office_id`, `document_type_id` y `box_id` se heredan automáticamente de la caja. El operario solo captura **Nombre/Asunto**, **Fecha**, **Carpeta opcional**, **Estado** (default `Bueno`) y **Observaciones**, también con *"Crear y crear otro"* habilitado.
+  * **"Crear y crear otro" con contexto pegajoso (Sticky Context):** Al guardar con *"Crear y crear otro"* en `CreateDocument`, se conservan preseleccionados **Oficina productora**, **Tipo documental**, **Modo (En caja / Material suelto)**, **Caja** y **Carpeta** (o **Estantería / Nivel**). Solo se limpian *Nombre/Asunto*, *Fecha de inicio*, *Fecha de finalización* y *Observaciones*, restaurando *Estado físico* a `Bueno`. Esto reduce la captura repetitiva por carpeta a **Título → Tab → Fecha inicio → Tab → Fecha fin → Enter**.  
+  * **Reactividad acotada:** Usar `->live()` exclusivamente en los selectores dependientes (*Oficina*, *Tipo documental*, *Modo*, *Caja*, *Carpeta*) y fechas cuando se evalúa la advertencia de rango de carpeta, evitando round-trips innecesarios al teclear en título u observaciones.  
+  * **Gestión de carpetas y alta rápida desde Caja (`BoxResource`):** En la ficha de una caja se muestra el `FoldersRelationManager` (con tope visual `X / 10` y distinción clara entre rango *Manual* y *Calculado*) y el `DocumentsRelationManager` con alta rápida heredando `office_id`, `document_type_id` y `box_id`. En `BoxesTable`, incluir columna `CARPETAS` (`X / 10`) y rango de fechas efectivo.
 
 ### **3.3. Control de Salidas y Copias Autenticadas (DocumentLoanResource)**
 
@@ -135,8 +137,12 @@ Para evitar fatiga visual en jornadas continuas de catalogación y consulta, el 
   * El panel usa `Width::Full` (`maxContentWidth(Width::Full)`) y menú lateral colapsable en escritorio (`sidebarCollapsibleOnDesktop()`) para aprovechar pantallas de escritorio sin truncar columnas de tablas.
   * Tipografía base de `14px` en escritorio (`>= 1024px`) para evitar encabezados y campos sobredimensionados.
   * Los formularios con múltiples `Section` usan `->columns(1)` en el `Schema` raíz para apilar las secciones en ancho completo (nunca dos `Section` apretadas lado a lado).
-* **UX Writing en botones de cabecera:**
-  * Evitar redundancia con el título de la página: usar etiquetas cortas (`Nuevo` / `Nueva` en catálogos e inventario; `Nueva salida` y `Exportar informe` en Salidas).
+* **UX Writing, estandarización de textos y accesibilidad:**
+  * **Cero códigos internos en UI:** Nunca mostrar identificadores de documentación (`RN-02`, `RN-03`, `RN-07`) en títulos, secciones o descripciones visibles al operario.
+  * **Capitalización uniforme (Sentence case):** Usar Sentence case en títulos de secciones, encabezados de modal y etiquetas (solo mayúscula inicial y siglas como TRD/PDF).
+  * **Botones de cabecera inequívocos:** Usar sustantivo explícito corto (`Nuevo documento`, `Nueva caja`, `Nueva estantería`, `Nueva salida`, `Exportar informe`) en lugar de `Nuevo` / `Nueva` genérico para claridad visual y de lectores de pantalla.
+  * **Verbos explícitos en modales:** Configurar `modalSubmitActionLabel` con verbos concretos (`Confirmar reubicación`, `Registrar salida`, `Confirmar devolución`, `Crear carpeta`).
+  * **Señales accesibles:** Ninguna advertencia o dato crítico debe depender únicamente del color o de un `tooltip` por hover; combinar icono + texto claro y sublíneas visibles cuando aporte contexto operativo.
 * **Estados vacíos y modales:**
   * Sin cajas verdes grandes ni bordes punteados pesados (`bg-gray-50/70 dark:bg-white/[0.02]`). En tablas simples con botón de crear en el header, no duplicar el CTA dentro del empty state.
   * Modales centrados verticalmente en escritorio; sin anidar múltiples `Section` con sombras dentro de un modal rápido (usar `Grid` o divisores sutiles).

@@ -14,10 +14,18 @@ class OperatorSeeder extends Seeder
     public function run(): void
     {
         User::query()->firstOrCreate(
-            ['email' => 'operario@archivo.univalle.edu.co'],
+            ['email' => 'rocorqui@gmail.com'],
             [
-                'name' => 'Operario Archivo Histórico',
-                'password' => Hash::make('password'),
+                'name' => 'SANDRA ROCIO CORTES QUIÑONEZ',
+                'password' => Hash::make('promo2025'),
+                'email_verified_at' => now(),
+            ],
+        );
+        User::query()->firstOrCreate(
+            ['email' => 'sandra.rocio.cortes@correounivalle.edu.co'],
+            [
+                'name' => 'SANDRA ROCIO CORTES QUIÑONEZ',
+                'password' => Hash::make('promo2025'),
                 'email_verified_at' => now(),
             ],
         );

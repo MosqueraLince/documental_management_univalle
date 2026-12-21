@@ -24,7 +24,7 @@ class ManageDocumentTypes extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            CommonActions::createHeaderAction('Nuevo'),
+            CommonActions::createHeaderAction('Nuevo tipo documental'),
         ];
     }
 }

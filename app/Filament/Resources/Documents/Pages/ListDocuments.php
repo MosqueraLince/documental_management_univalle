@@ -24,7 +24,7 @@ class ListDocuments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CommonActions::createHeaderAction('Nuevo'),
+            CommonActions::createHeaderAction('Nuevo documento'),
         ];
     }
 }

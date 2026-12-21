@@ -16,8 +16,9 @@ class ArchiveStatsOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         $totalDocuments = Document::query()->count();
-        $openLoans = DocumentLoan::query()->open()->count();
-        $overdueLoans = DocumentLoan::query()->overdue()->count();
+        $loanCounts = DocumentLoan::statusCounts();
+        $openLoans = $loanCounts['open'];
+        $overdueLoans = $loanCounts['overdue'];
 
         return [
             Stat::make('Total documentos', number_format($totalDocuments))

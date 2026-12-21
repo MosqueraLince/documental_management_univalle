@@ -38,7 +38,8 @@ class ListDocumentLoans extends ListRecords
                 ->label('Exportar informe')
                 ->icon('heroicon-m-document-arrow-down')
                 ->color('gray')
-                ->modalHeading('Exportar Informe de Salidas Físicas')
+                ->modalHeading('Exportar informe de salidas físicas')
+                ->modalSubmitActionLabel('Exportar informe')
                 ->modalDescription('Genera el soporte de control interno en PDF institucional o Excel (.xlsx).')
                 ->form([
                     DatePicker::make('date_from')
@@ -84,10 +85,11 @@ class ListDocumentLoans extends ListRecords
      */
     public function getTabs(): array
     {
-        $overdueCount = DocumentLoan::query()->overdue()->count();
-        $dueSoonCount = DocumentLoan::query()->dueSoon()->count();
-        $activeCount = DocumentLoan::query()->activeOnly()->count();
-        $closedCount = DocumentLoan::query()->closed()->count();
+        $counts = DocumentLoan::statusCounts();
+        $overdueCount = $counts['overdue'];
+        $dueSoonCount = $counts['due_soon'];
+        $activeCount = $counts['active'];
+        $closedCount = $counts['closed'];
 
         return [
             'all' => Tab::make('Todas'),

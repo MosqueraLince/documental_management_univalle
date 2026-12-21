@@ -17,7 +17,7 @@ class EditBox extends EditRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Editar Caja Física';
+        return 'Editar caja física';
     }
 
     public function getSubheading(): string|Htmlable|null

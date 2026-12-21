@@ -17,7 +17,7 @@ class EditDocument extends EditRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Editar Documento';
+        return 'Editar documento';
     }
 
     public function getSubheading(): string|Htmlable|null
@@ -29,7 +29,7 @@ class EditDocument extends EditRecord
     {
         return [
             RelocationActions::relocateDocument(
-                fn () => $this->refreshFormData(['box_id', 'shelf_level_id', 'folder_number']),
+                fn () => $this->refreshFormData(['box_id', 'folder_id', 'shelf_level_id']),
             ),
             CommonActions::deleteRowAction()
                 ->visible(fn (): bool => auth()->user()?->can('delete', $this->getRecord()) ?? false),

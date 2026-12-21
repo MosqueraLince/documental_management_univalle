@@ -5,6 +5,7 @@ use App\Filament\Resources\Documents\Pages\EditDocument;
 use App\Filament\Resources\Documents\Pages\ListDocuments;
 use App\Models\Box;
 use App\Models\DocumentType;
+use App\Models\Folder;
 use App\Models\Office;
 use App\Models\RelocationLog;
 use App\Models\Shelf;
@@ -43,11 +44,19 @@ it('relocates an individual document with mandatory reason and creates an immuta
         'document_type_id' => $docType->id,
         'shelf_level_id' => $level1->id,
     ]);
+    $folder1 = Folder::query()->create([
+        'box_id' => $box1->id,
+        'folder_number' => 1,
+    ]);
     $box2 = Box::query()->create([
         'code' => 'C-02',
         'office_id' => $office->id,
         'document_type_id' => $docType->id,
         'shelf_level_id' => $level2->id,
+    ]);
+    $folder2 = Folder::query()->create([
+        'box_id' => $box2->id,
+        'folder_number' => 5,
     ]);
 
     $document = app(DocumentCatalogService::class)->create([
@@ -55,8 +64,10 @@ it('relocates an individual document with mandatory reason and creates an immuta
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box1->id,
+        'folder_id' => $folder1->id,
         'title' => 'Contrato reubicable',
-        'document_date' => '2026-02-10',
+        'start_date' => '2026-02-01',
+        'end_date' => '2026-02-10',
     ]);
 
     $relocationService = app(RelocationService::class);
@@ -65,6 +76,7 @@ it('relocates an individual document with mandatory reason and creates an immuta
     expect(fn () => $relocationService->relocateDocument($document, [
         'storage_mode' => 'box',
         'to_box_id' => $box2->id,
+        'to_folder_id' => $folder2->id,
         'reason' => 'corto',
     ], $operator->id))->toThrow(ValidationException::class);
 
@@ -74,20 +86,22 @@ it('relocates an individual document with mandatory reason and creates an immuta
         ->callTableAction('relocate', $document, data: [
             'storage_mode' => 'box',
             'to_box_id' => $box2->id,
-            'folder_number' => 5,
+            'to_folder_id' => $folder2->id,
             'reason' => 'Reorganización por capacidad en estante 1',
         ])
         ->assertHasNoTableActionErrors();
 
-    $freshDoc = $document->fresh(['box.shelfLevel.shelf']);
+    $freshDoc = $document->fresh(['box.shelfLevel.shelf', 'folder']);
     expect($freshDoc->box_id)->toBe($box2->id)
-        ->and($freshDoc->folder_number)->toBe(5)
-        ->and($freshDoc->topographic_location)->toContain('E1 · N2 · Sección Contabilidad 2 · Caja C-02');
+        ->and($freshDoc->folder_id)->toBe($folder2->id)
+        ->and($freshDoc->topographic_location)->toContain('E1 · N2 · Sección Contabilidad 2 · Caja C-02 · Carpeta 5');
 
     $log = RelocationLog::query()->where('document_id', $document->id)->first();
     expect($log)->not->toBeNull()
         ->and($log->from_box_id)->toBe($box1->id)
         ->and($log->to_box_id)->toBe($box2->id)
+        ->and($log->from_folder_id)->toBe($folder1->id)
+        ->and($log->to_folder_id)->toBe($folder2->id)
         ->and($log->from_shelf_level_id)->toBe($level1->id)
         ->and($log->to_shelf_level_id)->toBe($level2->id)
         ->and($log->moved_by)->toBe($operator->id);
@@ -137,6 +151,10 @@ it('relocates an entire box and all contained documents automatically inherit th
         'document_type_id' => $docType->id,
         'shelf_level_id' => $level1->id,
     ]);
+    $folder = Folder::query()->create([
+        'box_id' => $box->id,
+        'folder_number' => 1,
+    ]);
 
     $docService = app(DocumentCatalogService::class);
     $doc1 = $docService->create([
@@ -144,16 +162,20 @@ it('relocates an entire box and all contained documents automatically inherit th
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box->id,
+        'folder_id' => $folder->id,
         'title' => 'Hoja de Vida 1',
-        'document_date' => '2025-01-15',
+        'start_date' => '2025-01-01',
+        'end_date' => '2025-01-15',
     ]);
     $doc2 = $docService->create([
         'office_id' => $office->id,
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box->id,
+        'folder_id' => $folder->id,
         'title' => 'Hoja de Vida 2',
-        'document_date' => '2025-02-20',
+        'start_date' => '2025-02-01',
+        'end_date' => '2025-02-20',
     ]);
 
     // RN-02: Cannot relocate box to a level belonging to another office

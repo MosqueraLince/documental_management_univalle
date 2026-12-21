@@ -51,7 +51,8 @@ class DocumentLoansTable
                     ->icon('heroicon-m-check-badge')
                     ->color('primary')
                     ->visible(fn (DocumentLoan $record): bool => ! $record->isClosed())
-                    ->modalHeading('Cerrar Salida y Confirmar Copia Autenticada')
+                    ->modalHeading('Cerrar salida y confirmar copia autenticada')
+                    ->modalSubmitActionLabel('Confirmar devolución')
                     ->modalDescription(fn (DocumentLoan $record): string => "Documento: {$record->document?->code} — {$record->document?->title}")
                     ->form([
                         DateTimePicker::make('returned_at')

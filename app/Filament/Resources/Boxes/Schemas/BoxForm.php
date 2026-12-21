@@ -20,7 +20,7 @@ class BoxForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Identificación y Homogeneidad TRD (RN-03)')
+                Section::make('Identificación de la caja')
                     ->description('Cada caja física contiene documentos de una única oficina productora y un solo tipo documental.')
                     ->columns(2)
                     ->schema([
@@ -68,10 +68,14 @@ class BoxForm
                                     ->all();
                             })
                             ->searchable()
+                            ->disabled(fn (Get $get): bool => ! $get('office_id'))
                             ->required()
-                            ->placeholder('Selecciona primero la oficina'),
+                            ->placeholder(fn (Get $get): string => $get('office_id')
+                                ? 'Selecciona un tipo documental'
+                                : 'Selecciona primero la oficina'),
                     ]),
-                Section::make('Ubicación Física en Estantería (RN-02)')
+                Section::make('Ubicación física en estantería')
+                    ->description('En edición directa la ubicación permanece bloqueada; usa la acción "Reubicar caja" para registrar traslados con motivo.')
                     ->schema([
                         Select::make('shelf_level_id')
                             ->label('Estantería / Nivel / Sección')
@@ -97,8 +101,12 @@ class BoxForm
                                     ->all();
                             })
                             ->searchable()
+                            ->disabled(fn (Get $get, string $operation): bool => $operation === 'edit' || ! $get('office_id'))
+                            ->dehydrated(fn (string $operation): bool => $operation === 'create')
                             ->required()
-                            ->placeholder('Selecciona primero la oficina'),
+                            ->placeholder(fn (Get $get): string => $get('office_id')
+                                ? 'Selecciona una estantería y nivel'
+                                : 'Selecciona primero la oficina'),
                         Textarea::make('notes')
                             ->label('Observaciones')
                             ->rows(2),

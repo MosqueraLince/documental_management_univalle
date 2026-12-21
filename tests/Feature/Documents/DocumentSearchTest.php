@@ -7,6 +7,7 @@ use App\Filament\Resources\Documents\Pages\ListDocuments;
 use App\Models\Box;
 use App\Models\Document;
 use App\Models\DocumentType;
+use App\Models\Folder;
 use App\Models\Office;
 use App\Models\Shelf;
 use App\Models\User;
@@ -35,6 +36,10 @@ it('finds documents with accent-insensitive, stemmed, and typo-tolerant PostgreS
         'document_type_id' => $docType->id,
         'shelf_level_id' => $level->id,
     ]);
+    $folder = Folder::query()->create([
+        'box_id' => $box->id,
+        'folder_number' => 1,
+    ]);
 
     $service = app(DocumentCatalogService::class);
     $docNomina = $service->create([
@@ -42,24 +47,30 @@ it('finds documents with accent-insensitive, stemmed, and typo-tolerant PostgreS
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box->id,
+        'folder_id' => $folder->id,
         'title' => 'Nómina Pública de Empleados Enero',
-        'document_date' => '2026-01-31',
+        'start_date' => '2026-01-01',
+        'end_date' => '2026-01-31',
     ]);
     $docContrato = $service->create([
         'office_id' => $office->id,
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box->id,
+        'folder_id' => $folder->id,
         'title' => 'Contratos de Prestación Académica',
-        'document_date' => '2026-02-15',
+        'start_date' => '2026-02-01',
+        'end_date' => '2026-02-15',
     ]);
     $docGonzalez = $service->create([
         'office_id' => $office->id,
         'document_type_id' => $docType->id,
         'storage_mode' => 'box',
         'box_id' => $box->id,
+        'folder_id' => $folder->id,
         'title' => 'Hoja de Vida — Carlos González',
-        'document_date' => '2026-03-10',
+        'start_date' => '2026-03-01',
+        'end_date' => '2026-03-10',
     ]);
 
     // Accent-insensitive search
@@ -125,8 +136,9 @@ it('filters documents by date range, office, document type, and availability', f
         'document_type_id' => $typeA->id,
         'storage_mode' => 'loose',
         'shelf_level_id' => $levelA->id,
-        'title' => 'Egreso Marzo 2026',
-        'document_date' => '2026-03-15',
+        'title' => 'Egreso Primer Semestre 2026',
+        'start_date' => '2026-02-01',
+        'end_date' => '2026-04-30',
     ]);
     $docOutsideDate = $service->create([
         'office_id' => $officeA->id,
@@ -134,7 +146,8 @@ it('filters documents by date range, office, document type, and availability', f
         'storage_mode' => 'loose',
         'shelf_level_id' => $levelA->id,
         'title' => 'Egreso Enero 2025',
-        'document_date' => '2025-01-10',
+        'start_date' => '2025-01-01',
+        'end_date' => '2025-01-10',
     ]);
     $docOtherOffice = $service->create([
         'office_id' => $officeB->id,
@@ -142,7 +155,8 @@ it('filters documents by date range, office, document type, and availability', f
         'storage_mode' => 'loose',
         'shelf_level_id' => $levelB->id,
         'title' => 'Acta Marzo 2026',
-        'document_date' => '2026-03-15',
+        'start_date' => '2026-03-01',
+        'end_date' => '2026-03-15',
         'condition' => DocumentConditionEnum::LOST->value,
     ]);
 
@@ -180,6 +194,10 @@ it('avoids N+1 queries when rendering documents table with topographic routes', 
         'document_type_id' => $docType->id,
         'shelf_level_id' => $level->id,
     ]);
+    $folder = Folder::query()->create([
+        'box_id' => $box->id,
+        'folder_number' => 1,
+    ]);
 
     $service = app(DocumentCatalogService::class);
     foreach (range(1, 10) as $i) {
@@ -188,9 +206,11 @@ it('avoids N+1 queries when rendering documents table with topographic routes', 
             'document_type_id' => $docType->id,
             'storage_mode' => $i % 2 === 0 ? 'box' : 'loose',
             'box_id' => $i % 2 === 0 ? $box->id : null,
+            'folder_id' => $i % 2 === 0 ? $folder->id : null,
             'shelf_level_id' => $i % 2 === 0 ? null : $level->id,
             'title' => "Expediente de Prueba {$i}",
-            'document_date' => '2026-04-10',
+            'start_date' => '2026-04-01',
+            'end_date' => '2026-04-10',
         ]);
     }
 

@@ -6,6 +6,7 @@ use App\Filament\Resources\Boxes\Pages\CreateBox;
 use App\Filament\Resources\Boxes\Pages\EditBox;
 use App\Filament\Resources\Boxes\Pages\ListBoxes;
 use App\Filament\Resources\Boxes\RelationManagers\DocumentsRelationManager;
+use App\Filament\Resources\Boxes\RelationManagers\FoldersRelationManager;
 use App\Filament\Resources\Boxes\RelationManagers\RelocationLogsRelationManager;
 use App\Filament\Resources\Boxes\Schemas\BoxForm;
 use App\Filament\Resources\Boxes\Tables\BoxesTable;
@@ -56,6 +57,7 @@ class BoxResource extends Resource
     public static function getRelations(): array
     {
         return [
+            FoldersRelationManager::class,
             DocumentsRelationManager::class,
             RelocationLogsRelationManager::class,
         ];

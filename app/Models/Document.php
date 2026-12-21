@@ -16,10 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'office_id',
     'document_type_id',
     'box_id',
+    'folder_id',
     'shelf_level_id',
-    'folder_number',
     'title',
-    'document_date',
+    'start_date',
+    'end_date',
     'condition',
     'availability',
     'observations',
@@ -32,8 +33,8 @@ class Document extends Model
     protected function casts(): array
     {
         return [
-            'document_date' => 'date',
-            'folder_number' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
             'condition' => DocumentConditionEnum::class,
             'availability' => DocumentAvailabilityEnum::class,
         ];
@@ -52,6 +53,11 @@ class Document extends Model
     public function box(): BelongsTo
     {
         return $this->belongsTo(Box::class);
+    }
+
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(Folder::class);
     }
 
     public function shelfLevel(): BelongsTo
@@ -95,15 +101,28 @@ class Document extends Model
 
         if ($this->box_id !== null) {
             $parts[] = "Caja {$this->box?->code}";
+
+            if ($this->folder !== null) {
+                $parts[] = "Carpeta {$this->folder->folder_number}";
+            }
         } else {
             $parts[] = 'Material suelto';
         }
 
-        if ($this->folder_number !== null) {
-            $parts[] = "Carpeta {$this->folder_number}";
+        return implode(' · ', $parts);
+    }
+
+    public function getDateRangeLabelAttribute(): string
+    {
+        if ($this->start_date === null) {
+            return '—';
         }
 
-        return implode(' · ', $parts);
+        if ($this->end_date === null || $this->start_date->isSameDay($this->end_date)) {
+            return $this->start_date->format('d/m/Y');
+        }
+
+        return "{$this->start_date->format('d/m/Y')} – {$this->end_date->format('d/m/Y')}";
     }
 
     public function hasOperationalHistory(): bool
@@ -135,13 +154,31 @@ class Document extends Model
         }
 
         $likePattern = "%{$clean}%";
+        $tokens = array_values(array_slice(
+            array_filter(
+                preg_split('/\s+/u', $clean) ?: [],
+                static fn (string $token): bool => mb_strlen($token) >= 3,
+            ),
+            0,
+            5,
+        ));
 
         return $query
-            ->where(function (Builder $subQuery) use ($clean, $likePattern): void {
+            ->where(function (Builder $subQuery) use ($clean, $likePattern, $tokens): void {
                 $subQuery
                     ->whereRaw("search_vector @@ websearch_to_tsquery('spanish', immutable_unaccent(?))", [$clean])
-                    ->orWhereRaw('word_similarity(lower(immutable_unaccent(?)), lower(immutable_unaccent(title))) > 0.3', [$clean])
                     ->orWhereRaw('immutable_unaccent(code) ILIKE immutable_unaccent(?)', [$likePattern]);
+
+                if ($tokens !== []) {
+                    $subQuery->orWhere(function (Builder $trgmQuery) use ($tokens): void {
+                        foreach ($tokens as $token) {
+                            $trgmQuery->orWhereRaw(
+                                'lower(immutable_unaccent(?)) <% lower(immutable_unaccent(title))',
+                                [$token],
+                            );
+                        }
+                    });
+                }
             })
             ->orderByRaw(
                 "COALESCE(ts_rank(search_vector, websearch_to_tsquery('spanish', immutable_unaccent(?))), 0) + word_similarity(lower(immutable_unaccent(?)), lower(immutable_unaccent(title))) DESC",

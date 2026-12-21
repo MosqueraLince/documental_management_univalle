@@ -15,7 +15,7 @@ class CreateDocument extends CreateRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Registrar Documento';
+        return 'Registrar documento';
     }
 
     public function getSubheading(): string|Htmlable|null
@@ -36,6 +36,7 @@ class CreateDocument extends CreateRecord
             'document_type_id',
             'storage_mode',
             'box_id',
+            'folder_id',
             'shelf_level_id',
         ]);
     }

@@ -35,11 +35,14 @@ class RelocationService
         $toBoxId = $mode === 'loose'
             ? null
             : (isset($data['to_box_id']) && $data['to_box_id'] !== '' ? (int) $data['to_box_id'] : null);
+        $toFolderId = $mode === 'loose'
+            ? null
+            : (isset($data['to_folder_id']) && $data['to_folder_id'] !== '' ? (int) $data['to_folder_id'] : null);
         $toShelfLevelId = $mode === 'box'
             ? null
             : (isset($data['to_shelf_level_id']) && $data['to_shelf_level_id'] !== '' ? (int) $data['to_shelf_level_id'] : null);
 
-        return DB::transaction(function () use ($document, $data, $reason, $toBoxId, $toShelfLevelId, $movedBy): RelocationLog {
+        return DB::transaction(function () use ($document, $reason, $toBoxId, $toFolderId, $toShelfLevelId, $movedBy): RelocationLog {
             $document->loadMissing('box');
 
             $this->belongingValidator->validateDocumentPlacement(
@@ -47,9 +50,11 @@ class RelocationService
                 $document->document_type_id,
                 $toBoxId,
                 $toShelfLevelId,
+                $toFolderId,
             );
 
             $fromBoxId = $document->box_id;
+            $fromFolderId = $document->folder_id;
             $fromShelfLevelId = $fromBoxId !== null
                 ? (int) $document->box->shelf_level_id
                 : (int) $document->shelf_level_id;
@@ -60,10 +65,8 @@ class RelocationService
 
             $document->update([
                 'box_id' => $toBoxId,
+                'folder_id' => $toFolderId,
                 'shelf_level_id' => $toShelfLevelId,
-                'folder_number' => array_key_exists('folder_number', $data)
-                    ? (filled($data['folder_number']) ? (int) $data['folder_number'] : null)
-                    : $document->folder_number,
             ]);
 
             return RelocationLog::query()->create([
@@ -71,8 +74,10 @@ class RelocationService
                 'box_id' => null,
                 'from_shelf_level_id' => $fromShelfLevelId,
                 'from_box_id' => $fromBoxId,
+                'from_folder_id' => $fromFolderId,
                 'to_shelf_level_id' => $effectiveToShelfLevelId,
                 'to_box_id' => $toBoxId,
+                'to_folder_id' => $toFolderId,
                 'reason' => $reason,
                 'moved_by' => $movedBy,
                 'moved_at' => now(),
