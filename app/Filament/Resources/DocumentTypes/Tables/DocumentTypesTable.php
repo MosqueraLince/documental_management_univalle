@@ -4,6 +4,7 @@ namespace App\Filament\Resources\DocumentTypes\Tables;
 
 use App\Filament\Support\Actions\CommonActions;
 use App\Filament\Support\Columns\CommonColumns;
+use App\Filament\Support\Tables\CommonTableFilters;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -13,7 +14,7 @@ class DocumentTypesTable
 {
     public static function configure(Table $table): Table
     {
-        return $table
+        return CommonTableFilters::applyStandardLayout($table, ['md' => 2, 'lg' => 4])
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with('offices')
                 ->withExists(['boxes', 'documents']))

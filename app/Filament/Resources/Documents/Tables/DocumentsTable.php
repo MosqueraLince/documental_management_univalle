@@ -8,6 +8,7 @@ use App\Enums\PermissionEnum;
 use App\Filament\Support\Actions\CommonActions;
 use App\Filament\Support\Actions\RelocationActions;
 use App\Filament\Support\Columns\CommonColumns;
+use App\Filament\Support\Tables\CommonTableFilters;
 use App\Models\Document;
 use App\Services\Loans\BusinessDayCalculator;
 use App\Services\Loans\DocumentLoanService;
@@ -19,7 +20,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -29,7 +29,7 @@ class DocumentsTable
 {
     public static function configure(Table $table): Table
     {
-        return $table
+        return CommonTableFilters::applyStandardLayout($table, ['md' => 3, 'lg' => 6])
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with([
                     'office',
@@ -80,9 +80,6 @@ class DocumentsTable
                         return "En poder de: {$record->activeLoan->requester_name} ({$record->activeLoan->requester_office}) · Límite: {$record->activeLoan->due_date->format('d/m/Y')}";
                     }),
             ])
-            ->filtersLayout(FiltersLayout::AboveContent)
-            ->filtersFormColumns(['md' => 3, 'xl' => 6])
-            ->deferFilters()
             ->filters([
                 Filter::make('document_date')
                     ->label('Fechas del documento')

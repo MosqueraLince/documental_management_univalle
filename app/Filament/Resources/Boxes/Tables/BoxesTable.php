@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Boxes\Tables;
 use App\Filament\Support\Actions\CommonActions;
 use App\Filament\Support\Actions\RelocationActions;
 use App\Filament\Support\Columns\CommonColumns;
+use App\Filament\Support\Tables\CommonTableFilters;
 use App\Models\Box;
 use App\Models\Folder;
 use Carbon\Carbon;
@@ -17,7 +18,7 @@ class BoxesTable
 {
     public static function configure(Table $table): Table
     {
-        return $table
+        return CommonTableFilters::applyStandardLayout($table, ['md' => 2, 'lg' => 4])
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with([
                     'shelfLevel.shelf',
