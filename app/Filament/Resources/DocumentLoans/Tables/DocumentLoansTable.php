@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\DocumentLoans\Tables;
 
+use App\Enums\PermissionEnum;
 use App\Filament\Support\Columns\CommonColumns;
 use App\Models\DocumentLoan;
 use App\Services\Loans\DocumentLoanService;
@@ -50,7 +51,8 @@ class DocumentLoansTable
                     ->label('Registrar devolución')
                     ->icon('heroicon-m-check-badge')
                     ->color('primary')
-                    ->visible(fn (DocumentLoan $record): bool => ! $record->isClosed())
+                    ->visible(fn (DocumentLoan $record): bool => (auth()->user()?->hasPermission(PermissionEnum::LOANS_MANAGE) ?? false)
+                        && ! $record->isClosed())
                     ->modalHeading('Cerrar salida y confirmar copia autenticada')
                     ->modalSubmitActionLabel('Confirmar devolución')
                     ->modalDescription(fn (DocumentLoan $record): string => "Documento: {$record->document?->code} — {$record->document?->title}")

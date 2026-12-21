@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\PermissionEnum;
 use App\Models\DocumentLoan;
 use App\Models\User;
 
@@ -19,7 +20,7 @@ class DocumentLoanPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::LOANS_MANAGE);
     }
 
     public function update(User $user, DocumentLoan $documentLoan): bool

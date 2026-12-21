@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\PermissionEnum;
 use App\Models\Office;
 use App\Models\User;
 
@@ -19,17 +20,18 @@ class OfficePolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::CATALOGS_MANAGE);
     }
 
     public function update(User $user, Office $office): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::CATALOGS_MANAGE);
     }
 
     public function delete(User $user, Office $office): bool
     {
-        return ! $office->hasDependencies();
+        return $user->hasPermission(PermissionEnum::CATALOGS_MANAGE)
+            && ! $office->hasDependencies();
     }
 
     public function restore(User $user, Office $office): bool

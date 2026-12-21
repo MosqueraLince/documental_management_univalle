@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\PermissionEnum;
 use App\Models\Box;
 use App\Models\User;
 
@@ -19,17 +20,19 @@ class BoxPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::STRUCTURE_MANAGE);
     }
 
     public function update(User $user, Box $box): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::STRUCTURE_MANAGE);
     }
 
     public function delete(User $user, Box $box): bool
     {
-        return ! $box->hasDocuments() && ! $box->hasFolders();
+        return $user->hasPermission(PermissionEnum::STRUCTURE_MANAGE)
+            && ! $box->hasDocuments()
+            && ! $box->hasFolders();
     }
 
     public function restore(User $user, Box $box): bool

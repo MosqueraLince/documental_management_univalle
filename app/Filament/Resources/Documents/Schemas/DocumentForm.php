@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Documents\Schemas;
 
 use App\Enums\DocumentConditionEnum;
+use App\Enums\PermissionEnum;
 use App\Models\Box;
 use App\Models\DocumentType;
 use App\Models\Folder;
@@ -182,7 +183,7 @@ class DocumentForm
                                 $officeId = $get('office_id');
                                 $documentTypeId = $get('document_type_id');
 
-                                if ($operation === 'edit' || ! $officeId || ! $documentTypeId) {
+                                if ($operation === 'edit' || ! $officeId || ! $documentTypeId || ! (auth()->user()?->hasPermission(PermissionEnum::STRUCTURE_MANAGE) ?? false)) {
                                     return null;
                                 }
 
@@ -256,7 +257,7 @@ class DocumentForm
                             ->createOptionForm(function (Get $get, string $operation): ?array {
                                 $boxId = $get('box_id');
 
-                                if ($operation === 'edit' || ! $boxId) {
+                                if ($operation === 'edit' || ! $boxId || ! (auth()->user()?->hasPermission(PermissionEnum::STRUCTURE_MANAGE) ?? false)) {
                                     return null;
                                 }
 

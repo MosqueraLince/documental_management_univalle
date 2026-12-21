@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support\Actions;
 
+use App\Enums\PermissionEnum;
 use App\Models\Box;
 use App\Models\Document;
 use App\Models\Folder;
@@ -27,6 +28,7 @@ class RelocationActions
             ->label('Reubicar')
             ->icon('heroicon-m-arrows-right-left')
             ->color('gray')
+            ->visible(fn (): bool => auth()->user()?->hasPermission(PermissionEnum::DOCUMENTS_RELOCATE) ?? false)
             ->modalHeading('Reubicar documento')
             ->modalSubmitActionLabel('Confirmar reubicación')
             ->modalDescription(fn (Document $record): string => "Ubicación actual: {$record->topographic_location}")
@@ -186,6 +188,7 @@ class RelocationActions
             ->label('Reubicar caja')
             ->icon('heroicon-m-arrows-right-left')
             ->color('gray')
+            ->visible(fn (): bool => auth()->user()?->hasPermission(PermissionEnum::DOCUMENTS_RELOCATE) ?? false)
             ->modalHeading('Reubicar caja física')
             ->modalSubmitActionLabel('Confirmar reubicación')
             ->modalDescription(function (Box $record): string {

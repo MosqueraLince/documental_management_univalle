@@ -84,3 +84,13 @@
 - [x] **T6.4 — Refactor de `DocumentForm`, `DocumentsTable` y `RelocationActions`:** Reemplazar fecha única por `start_date` y `end_date` lado a lado, incorporar selector de `folder_id` + creación en caliente (`createOptionForm`) de carpeta y caja, advertencia accesible no bloqueante ante desfase de fechas, filtro por superposición de fechas, sublínea visible de préstamo en `DISPONIBILIDAD` y soporte de carpeta destino en `RelocationActions`.
 - [x] **T6.5 — Estandarización UX, microcopy y accesibilidad global:** Eliminar códigos `RN-XX` de textos visibles en la UI, unificar encabezados y etiquetas a Sentence case, actualizar botones de cabecera a etiquetas inequívocos (`Nuevo documento`, `Nueva caja`, etc.), añadir `modalSubmitActionLabel` explícitos en todos los modales y deshabilitar selectores dependientes en cascada con placeholders dinámicos.
 - [x] **T6.6 — Verificación integral Fase 6:** Actualizar seeders de muestra con carpetas y fechas extremas, ejecutar suite completa de Pest v4 en verde (`./vendor/bin/sail artisan test`), verificar ausencia de N+1 en `DocumentsTable` y `BoxesTable`, y formatear con Pint (`./vendor/bin/sail bin pint --test`).
+
+---
+
+## Fase 7: Usuarios, Segundo Rol (Monitor/Asistente) y Permisos Básicos
+*Objetivo: Habilitar un segundo rol operativo con permisos granulares configurables por el administrador, sin paquetes externos.*
+
+- [x] **T7.1 — Esquema y Enums de roles/permisos:** Migración en `users` (`role`, `permissions` jsonb, `is_active`), `UserRoleEnum`, `PermissionEnum` y helpers en `User` (`isAdmin()`, `hasPermission()`, `canAccessPanel()`).
+- [x] **T7.2 — Policies y acciones contextuales:** Aplicar los 6 permisos en `DocumentPolicy`, `BoxPolicy`, `FolderPolicy`, `ShelfPolicy`, `OfficePolicy`, `DocumentTypePolicy`, `DocumentLoanPolicy`, nueva `UserPolicy` y acciones contextuales (`RelocationActions`, `registerLoan`, `closeLoan`, `exportReport`).
+- [x] **T7.3 — Módulo `UserResource` (solo Administrador):** Simple Resource minimalista (`ManageUsers`, `UserForm`, `UsersTable`) con checkboxes de permisos, switch `Activo` y bloqueo de auto-desactivación/auto-degradación.
+- [x] **T7.4 — Verificación integral Fase 7:** Tests Pest v4 cubriendo `HU-5.1` y `HU-5.2` + suite completa en verde y Pint limpio.

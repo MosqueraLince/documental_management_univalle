@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\PermissionEnum;
 use App\Models\Folder;
 use App\Models\User;
 
@@ -19,17 +20,18 @@ class FolderPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::STRUCTURE_MANAGE);
     }
 
     public function update(User $user, Folder $folder): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::STRUCTURE_MANAGE);
     }
 
     public function delete(User $user, Folder $folder): bool
     {
-        return ! $folder->hasDocuments();
+        return $user->hasPermission(PermissionEnum::STRUCTURE_MANAGE)
+            && ! $folder->hasDocuments();
     }
 
     public function restore(User $user, Folder $folder): bool

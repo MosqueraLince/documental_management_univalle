@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\PermissionEnum;
 use App\Models\Document;
 use App\Models\User;
 
@@ -19,17 +20,18 @@ class DocumentPolicy
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::DOCUMENTS_MANAGE);
     }
 
     public function update(User $user, Document $document): bool
     {
-        return true;
+        return $user->hasPermission(PermissionEnum::DOCUMENTS_MANAGE);
     }
 
     public function delete(User $user, Document $document): bool
     {
-        return ! $document->hasOperationalHistory();
+        return $user->hasPermission(PermissionEnum::DOCUMENTS_MANAGE)
+            && ! $document->hasOperationalHistory();
     }
 
     public function restore(User $user, Document $document): bool

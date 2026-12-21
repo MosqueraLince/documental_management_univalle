@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Documents\Tables;
 
 use App\Enums\DocumentAvailabilityEnum;
 use App\Enums\DocumentConditionEnum;
+use App\Enums\PermissionEnum;
 use App\Filament\Support\Actions\CommonActions;
 use App\Filament\Support\Actions\RelocationActions;
 use App\Filament\Support\Columns\CommonColumns;
@@ -143,7 +144,8 @@ class DocumentsTable
                     ->label('Registrar salida')
                     ->icon('heroicon-m-arrow-right-start-on-rectangle')
                     ->color('gray')
-                    ->visible(fn (Document $record): bool => $record->availability === DocumentAvailabilityEnum::IN_ARCHIVE
+                    ->visible(fn (Document $record): bool => (auth()->user()?->hasPermission(PermissionEnum::LOANS_MANAGE) ?? false)
+                        && $record->availability === DocumentAvailabilityEnum::IN_ARCHIVE
                         && $record->condition !== DocumentConditionEnum::LOST)
                     ->modalHeading('Registrar salida física')
                     ->modalSubmitActionLabel('Registrar salida')

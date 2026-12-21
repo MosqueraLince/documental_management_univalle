@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DocumentLoans\Pages;
 
 use App\Enums\LoanStatusEnum;
+use App\Enums\PermissionEnum;
 use App\Filament\Resources\DocumentLoans\DocumentLoanResource;
 use App\Filament\Support\Actions\CommonActions;
 use App\Models\DocumentLoan;
@@ -38,6 +39,7 @@ class ListDocumentLoans extends ListRecords
                 ->label('Exportar informe')
                 ->icon('heroicon-m-document-arrow-down')
                 ->color('gray')
+                ->visible(fn (): bool => auth()->user()?->hasPermission(PermissionEnum::LOANS_EXPORT) ?? false)
                 ->modalHeading('Exportar informe de salidas físicas')
                 ->modalSubmitActionLabel('Exportar informe')
                 ->modalDescription('Genera el soporte de control interno en PDF institucional o Excel (.xlsx).')

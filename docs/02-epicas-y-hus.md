@@ -153,3 +153,22 @@
 **Como** operario del archivo, **quiero** generar y descargar un informe de salidas físicas filtrado por rango de fechas, oficina y estado **para** entregar soportes de control interno cuando la universidad lo requiera.
 
 * **Dado** que accedo al módulo de informes de salidas, **cuando** selecciono un rango de fechas (y opcionalmente oficina o estado) y solicito el informe, **entonces** el sistema genera un reporte legible y descargable que incluye: documento, tipo documental, oficina, solicitante, referencia de planilla, fecha de salida, fecha límite, fecha de devolución/entrega y estado.
+
+## **Épica 5: Usuarios, Roles y Permisos Básicos**
+
+***Objetivo:** Permitir que el administrador delegue tareas operativas a monitores/asistentes con permisos acotados y desactivación segura sin perder trazabilidad histórica.*
+
+#### **HU-5.1 — Gestionar usuarios monitores/asistentes (solo Administrador)**
+
+**Como** administrador del archivo, **quiero** crear, editar y desactivar cuentas de monitores/asistentes **para** delegar tareas operativas manteniendo trazabilidad individual.
+
+* **Dado** que ingreso como `Administrador`, **cuando** accedo al módulo *Usuarios* y creo un `Monitor / Asistente` con nombre, correo, contraseña inicial y permisos seleccionados, **entonces** la cuenta queda activa y puede iniciar sesión con ese alcance.
+* **Dado** que desactivo a un usuario (`is_active = false`), **cuando** intenta iniciar sesión o usar el panel, **entonces** el sistema bloquea el acceso conservando intacto su historial en salidas y reubicaciones.
+* **Dado** que un usuario tiene rol `Monitor / Asistente`, **cuando** navega el panel, **entonces** el módulo *Usuarios* no aparece en su menú y cualquier acceso directo por URL responde `403`.
+
+#### **HU-5.2 — Configurar y hacer cumplir permisos de un Monitor / Asistente**
+
+**Como** administrador del archivo, **quiero** activar o desactivar permisos específicos a cada monitor mediante checkboxes **para** controlar exactamente qué acciones puede ejecutar sin comprometer el inventario.
+
+* **Dado** que un monitor no tiene un permiso asignado (ej. `documents.relocate`, `loans.export` o `catalogs.manage`), **cuando** navega el panel, **entonces** esas acciones no se renderizan y las Policies bloquean cualquier intento.
+* **Dado** que un administrador intenta quitarse su propio rol o desactivarse a sí mismo, **cuando** intenta guardar, **entonces** el sistema bloquea la acción para evitar dejar el aplicativo sin administrador.
